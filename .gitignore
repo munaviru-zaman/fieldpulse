@@ -1,0 +1,33 @@
+# Secrets: never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Dependencies and builds
+node_modules/
+dist/
+www/
+.angular/
+coverage/
+
+# Native builds
+app/android/app/build/
+app/android/.gradle/
+app/ios/App/Pods/
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# Supabase local
+supabase/.temp/
+supabase/.branches/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
