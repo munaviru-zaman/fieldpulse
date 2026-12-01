@@ -1,0 +1,178 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
+    <ion-title>Team</ion-title>
+    @if (isAdmin()) {
+    <ion-buttons slot="end">
+      <ion-button fill="solid" color="primary" class="invite-btn" (click)="openInvite()">
+        <ion-icon slot="start" name="add-outline"></ion-icon>
+        Invite
+      </ion-button>
+    </ion-buttons>
+    }
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="page">
+  <div class="wrap">
+    <section class="summary" aria-label="Team summary">
+      <div><strong>{{ counts().managers }}</strong> managers</div>
+      <div><strong>{{ counts().reps }}</strong> field reps</div>
+      <div><strong>{{ counts().invited }}</strong> waiting to join</div>
+    </section>
+
+    @if (loading()) {
+    <div class="center"><ion-spinner name="crescent"></ion-spinner></div>
+    } @else if (loadError(); as message) {
+    <div class="empty">
+      <p>{{ message }}</p>
+      <ion-button fill="outline" (click)="load()">Try again</ion-button>
+    </div>
+    } @else {
+    <ion-list class="members" lines="full" aria-label="Team members">
+      @for (m of members(); track m.userId) {
+      <ion-item [button]="canEdit(m)" [detail]="canEdit(m)" (click)="openEdit(m)" [class.inactive]="!m.active">
+        <span class="avatar" slot="start" aria-hidden="true">{{ initials(m.fullName || m.email || '?') }}</span>
+        <ion-label>
+          <h2>
+            {{ m.fullName || m.email }} @if (m.userId === myId()) {
+            <span class="you">(you)</span>
+            }
+          </h2>
+          <p>{{ m.email }}</p>
+          @if (m.role === 'rep' && managerName(m.managerId); as boss) {
+          <p class="reports">Reports to {{ boss }}</p>
+          }
+        </ion-label>
+        <div slot="end" class="chips">
+          <span class="chip role-{{ m.role }}">{{ roleLabel[m.role] }}</span>
+          @if (statusOf(m) !== 'active') {
+          <span class="chip status-{{ statusOf(m) }}">{{ statusLabel[statusOf(m)] }}</span>
+          }
+        </div>
+      </ion-item>
+      }
+    </ion-list>
+
+    @if (members().length === 1 && isAdmin()) {
+    <div class="empty">
+      <p>It's just you so far. Invite your managers and field reps to get started.</p>
+      <ion-button (click)="openInvite()">Invite someone</ion-button>
+    </div>
+    } }
+  </div>
+
+  <!-- Invite -->
+  <ion-modal [isOpen]="inviteOpen()" (didDismiss)="inviteOpen.set(false)">
+    <ng-template>
+      <ion-header>
+        <ion-toolbar>
+          <ion-title>Invite to team</ion-title>
+          <ion-buttons slot="end">
+            <ion-button (click)="inviteOpen.set(false)" aria-label="Close">
+              <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+            </ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+      <ion-content class="ion-padding">
+        <form class="sheet" [formGroup]="inviteForm" (ngSubmit)="sendInvite()" novalidate>
+          <p class="hint">They'll get an email with a link to set their password.</p>
+          <ion-input
+            formControlName="fullName"
+            label="Full name"
+            labelPlacement="floating"
+            fill="outline"
+            autocomplete="off"
+            errorText="Enter their name"
+          ></ion-input>
+          <ion-input
+            formControlName="email"
+            type="email"
+            label="Email"
+            labelPlacement="floating"
+            fill="outline"
+            autocomplete="off"
+            inputmode="email"
+            errorText="Enter a valid email"
+          ></ion-input>
+          <ion-select formControlName="role" label="Role" labelPlacement="floating" fill="outline" interface="popover">
+            <ion-select-option value="rep">Field rep</ion-select-option>
+            <ion-select-option value="manager">Manager</ion-select-option>
+          </ion-select>
+          @if (inviteRole() === 'rep') {
+          <ion-select
+            formControlName="managerId"
+            label="Reports to"
+            labelPlacement="floating"
+            fill="outline"
+            interface="popover"
+          >
+            <ion-select-option value="">No manager yet</ion-select-option>
+            @for (mgr of managers(); track mgr.userId) {
+            <ion-select-option [value]="mgr.userId">{{ mgr.fullName || mgr.email }}</ion-select-option>
+            }
+          </ion-select>
+          } @if (inviteError(); as message) {
+          <ion-text color="danger"><p class="error" role="alert">{{ message }}</p></ion-text>
+          }
+          <ion-button type="submit" expand="block" [disabled]="inviteBusy()">
+            @if (inviteBusy()) {
+            <ion-spinner name="crescent"></ion-spinner>
+            } @else { Send invite }
+          </ion-button>
+        </form>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+
+  <!-- Edit -->
+  <ion-modal [isOpen]="editing() !== null" (didDismiss)="editing.set(null)">
+    <ng-template>
+      <ion-header>
+        <ion-toolbar>
+          <ion-title>{{ editing()?.fullName }}</ion-title>
+          <ion-buttons slot="end">
+            <ion-button (click)="editing.set(null)" aria-label="Close">
+              <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+            </ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+      <ion-content class="ion-padding">
+        <form class="sheet" [formGroup]="editForm" (ngSubmit)="saveEdit()" novalidate>
+          <p class="hint">{{ editing()?.email }}</p>
+          <ion-select formControlName="role" label="Role" labelPlacement="floating" fill="outline" interface="popover">
+            <ion-select-option value="rep">Field rep</ion-select-option>
+            <ion-select-option value="manager">Manager</ion-select-option>
+          </ion-select>
+          @if (editRole() === 'rep') {
+          <ion-select
+            formControlName="managerId"
+            label="Reports to"
+            labelPlacement="floating"
+            fill="outline"
+            interface="popover"
+          >
+            <ion-select-option value="">No manager</ion-select-option>
+            @for (mgr of managers(); track mgr.userId) { @if (mgr.userId !== editing()?.userId) {
+            <ion-select-option [value]="mgr.userId">{{ mgr.fullName || mgr.email }}</ion-select-option>
+            } }
+          </ion-select>
+          }
+          <ion-toggle formControlName="active" justify="space-between">Can sign in (active)</ion-toggle>
+          @if (editError(); as message) {
+          <ion-text color="danger"><p class="error" role="alert">{{ message }}</p></ion-text>
+          }
+          <ion-button type="submit" expand="block" [disabled]="editBusy()">
+            @if (editBusy()) {
+            <ion-spinner name="crescent"></ion-spinner>
+            } @else { Save }
+          </ion-button>
+        </form>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+</ion-content>

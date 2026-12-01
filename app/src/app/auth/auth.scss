@@ -40,6 +40,12 @@ ion-button {
   min-height: 48px;
 }
 
+.checking {
+  display: grid;
+  place-items: center;
+  padding: 48px 0;
+}
+
 .error {
   margin: 0;
   font-size: 0.9rem;

@@ -12,7 +12,7 @@ const soon = (label: string, icon: string): NavItem => ({ label, icon, path: nul
 export const NAV: Record<AppRole, NavItem[]> = {
   admin: [
     { label: 'Dashboard', icon: 'grid-outline', path: '/app/admin' },
-    soon('Team', 'people-outline'),
+    { label: 'Team', icon: 'people-outline', path: '/app/team' },
     soon('Customers', 'storefront-outline'),
     soon('Products', 'cube-outline'),
     soon('Visit plans', 'map-outline'),
@@ -25,7 +25,7 @@ export const NAV: Record<AppRole, NavItem[]> = {
   manager: [
     { label: 'Dashboard', icon: 'grid-outline', path: '/app/manager' },
     soon('Visit plans', 'map-outline'),
-    soon('Team', 'people-outline'),
+    { label: 'Team', icon: 'people-outline', path: '/app/team' },
     soon('Customers', 'storefront-outline'),
     soon('Orders', 'cart-outline'),
     soon('Collections', 'wallet-outline'),

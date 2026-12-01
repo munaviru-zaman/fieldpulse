@@ -1,0 +1,153 @@
+ion-toolbar {
+  --background: var(--fp-canvas);
+}
+
+.page {
+  --background: var(--fp-canvas);
+}
+
+.invite-btn {
+  --border-radius: 10px;
+  margin-inline-end: 8px;
+}
+
+.wrap {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 8px 16px 32px;
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 4px 4px 16px;
+  color: var(--fp-muted);
+  font-size: 0.92rem;
+
+  strong {
+    color: var(--ion-text-color);
+    font-size: 1.05rem;
+  }
+}
+
+.members {
+  border: 1px solid var(--fp-line);
+  border-radius: 14px;
+  overflow: hidden;
+  padding: 0;
+}
+
+ion-item {
+  --padding-start: 14px;
+  --inner-padding-end: 10px;
+
+  h2 {
+    font-weight: 600;
+    font-size: 1rem;
+  }
+
+  p {
+    color: var(--fp-muted);
+  }
+
+  .reports {
+    font-size: 0.8rem;
+  }
+
+  &.inactive {
+    opacity: 0.6;
+  }
+}
+
+.you {
+  font-weight: 400;
+  color: var(--fp-muted);
+  font-size: 0.85rem;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--fp-teal-soft);
+  color: var(--ion-color-primary);
+  font-weight: 700;
+  font-size: 0.85rem;
+  margin-inline-end: 12px;
+}
+
+.chips {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.chip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+  background: #eef0ed;
+  color: var(--fp-muted);
+}
+
+.role-admin {
+  background: #1c1f23;
+  color: #fff;
+}
+
+.role-manager {
+  background: var(--fp-teal-soft);
+  color: var(--ion-color-primary);
+}
+
+.status-invited {
+  background: #fdf1dc;
+  color: #8a5a00;
+}
+
+.status-inactive {
+  background: #f1e4e4;
+  color: #8c2f2f;
+}
+
+.center {
+  display: grid;
+  place-items: center;
+  padding: 48px;
+}
+
+.empty {
+  margin-top: 16px;
+  padding: 20px;
+  text-align: center;
+  color: var(--fp-muted);
+}
+
+.sheet {
+  display: grid;
+  gap: 14px;
+  max-width: 480px;
+  margin: 0 auto;
+
+  ion-button {
+    --border-radius: 10px;
+    min-height: 48px;
+    margin-top: 6px;
+  }
+}
+
+.hint {
+  margin: 0 0 4px;
+  color: var(--fp-muted);
+}
+
+.error {
+  margin: 0;
+  font-size: 0.9rem;
+}

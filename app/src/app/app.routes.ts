@@ -14,6 +14,11 @@ export const routes: Routes = [
     loadComponent: () => import('./auth/signup.page').then((m) => m.SignupPage),
   },
   {
+    // Opened from the invite email; the page itself checks the link's session.
+    path: 'set-password',
+    loadComponent: () => import('./auth/set-password.page').then((m) => m.SetPasswordPage),
+  },
+  {
     path: 'app',
     canActivate: [authGuard],
     loadComponent: () => import('./shell/shell.page').then((m) => m.ShellPage),
@@ -32,6 +37,11 @@ export const routes: Routes = [
         path: 'rep',
         canActivate: [roleGuard('rep')],
         loadComponent: () => import('./dashboard/dashboard.page').then((m) => m.DashboardPage),
+      },
+      {
+        path: 'team',
+        canActivate: [roleGuard('admin', 'manager')],
+        loadComponent: () => import('./team/team.page').then((m) => m.TeamPage),
       },
       { path: '', pathMatch: 'full', canActivate: [roleHomeGuard], children: [] },
     ],

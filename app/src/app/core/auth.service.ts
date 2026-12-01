@@ -93,6 +93,23 @@ export class AuthService {
     return { ok: true, needsEmailConfirmation: false };
   }
 
+  /** True when a login session exists (e.g. after opening an invite link). */
+  async hasSession(): Promise<boolean> {
+    await this.ready();
+    const { data } = await this.supabase.auth.getSession();
+    return data.session !== null;
+  }
+
+  /** Invited users set their first password; this also marks them as joined. */
+  async setPassword(password: string): Promise<string | null> {
+    const { error } = await this.supabase.auth.updateUser({ password });
+    if (error) return friendlyError(error);
+    await this.supabase.rpc('mark_joined');
+    const { data } = await this.supabase.auth.getSession();
+    const profile = await this.loadProfile(data.session);
+    return profile ? null : 'This login has no active FieldPulse account. Ask your admin.';
+  }
+
   async signOut(): Promise<void> {
     await this.supabase.auth.signOut();
     this.profileState.set(null);
