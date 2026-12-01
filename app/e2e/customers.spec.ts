@@ -1,33 +1,10 @@
-import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
+import { openModal, pickOption, shot, signIn } from './helpers';
 import type { SupabaseMock } from './supabase-mock';
 import { CUSTOMERS, mockSupabase, USERS } from './supabase-mock';
 
-const SHOTS = 'test-results/shots';
 let mock: SupabaseMock;
-
-const openModal = (page: Page) => page.locator('ion-modal.show-modal');
-
-/** Waits for Ionic page transitions to finish so the screenshot is not a blend of two pages. */
-async function shot(page: Page, name: string) {
-  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
-  await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true });
-}
-
-async function signIn(page: Page, user: { email: string; password: string }, home: RegExp) {
-  await page.goto('/login');
-  await page.getByLabel('Email').fill(user.email);
-  await page.getByLabel('Password', { exact: true }).fill(user.password);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page).toHaveURL(home);
-}
-
-async function pickOption(page: Page, label: string, option: string) {
-  await openModal(page).locator(`ion-select[label="${label}"]`).click();
-  await page.locator('ion-popover').getByRole('radio', { name: option }).click();
-  await expect(page.locator('ion-popover')).toHaveCount(0);
-}
 
 /** A 50-customer sheet plus one duplicate of an existing phone and one broken row. */
 function sampleCsv(): string {

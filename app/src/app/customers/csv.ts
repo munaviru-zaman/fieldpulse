@@ -1,5 +1,7 @@
-// CSV parsing and mapping for the customer import. Pure functions, so they are easy to test.
+// Maps a customer CSV to rows for the import_customers database function.
 
+import type { CellReader, ImportPlan } from '../core/csv';
+import { planRows, tooLong } from '../core/csv';
 import type { TeamMember } from '../team/team.service';
 
 /** One row as sent to the import_customers database function. */
@@ -20,21 +22,6 @@ export interface ImportRow {
   contact_phone: string | null;
   contact_email: string | null;
 }
-
-export interface ImportProblem {
-  /** Line number in the file, counting the header as line 1. */
-  line: number;
-  message: string;
-}
-
-export interface ImportPlan {
-  rows: ImportRow[];
-  problems: ImportProblem[];
-  /** Columns we could not use, so the user knows they were ignored. */
-  ignoredColumns: string[];
-}
-
-export const MAX_IMPORT_ROWS = 5000;
 
 export const CSV_TEMPLATE =
   'Name,Category,Phone,Email,Address,City,Pincode,GSTIN,Latitude,Longitude,Rep email,Contact name,Designation,Contact phone\n' +
@@ -70,143 +57,35 @@ const ALIASES: Record<Field, string[]> = {
   contact_email: ['contactemail', 'pocemail', 'owneremail'],
 };
 
-const LIMITS: Partial<Record<Field, number>> = {
-  name: 160,
-  category: 60,
-  phone: 30,
-  email: 160,
-  address: 500,
-  city: 80,
-  pincode: 12,
-  gstin: 15,
-  contact_name: 120,
-  contact_designation: 80,
-  contact_phone: 30,
-  contact_email: 160,
-};
-
-const LABEL: Partial<Record<Field, string>> = {
-  name: 'Name',
-  category: 'Category',
-  phone: 'Phone',
-  email: 'Email',
-  address: 'Address',
-  city: 'City',
-  pincode: 'Pincode',
-  gstin: 'GSTIN',
-  contact_name: 'Contact name',
-  contact_designation: 'Designation',
-  contact_phone: 'Contact phone',
-  contact_email: 'Contact email',
+const LIMITS: Partial<Record<Field, [string, number]>> = {
+  name: ['Name', 160],
+  category: ['Category', 60],
+  phone: ['Phone', 30],
+  email: ['Email', 160],
+  address: ['Address', 500],
+  city: ['City', 80],
+  pincode: ['Pincode', 12],
+  gstin: ['GSTIN', 15],
+  contact_name: ['Contact name', 120],
+  contact_designation: ['Designation', 80],
+  contact_phone: ['Contact phone', 30],
+  contact_email: ['Contact email', 160],
 };
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const key = (header: string) => header.toLowerCase().replace(/[^a-z0-9]/g, '');
 
-/** Parses CSV text (RFC 4180 quoting; comma or semicolon separated) into rows of cells. */
-export function parseCsv(text: string): string[][] {
-  const src = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text; // Excel adds a byte-order mark
-  const firstLine = src.split(/\r?\n/, 1)[0] ?? '';
-  const sep = (firstLine.match(/;/g)?.length ?? 0) > (firstLine.match(/,/g)?.length ?? 0) ? ';' : ',';
-
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let cell = '';
-  let quoted = false;
-
-  for (let i = 0; i < src.length; i++) {
-    const ch = src[i];
-    if (quoted) {
-      if (ch === '"') {
-        if (src[i + 1] === '"') {
-          cell += '"';
-          i++;
-        } else {
-          quoted = false;
-        }
-      } else {
-        cell += ch;
-      }
-    } else if (ch === '"' && cell === '') {
-      quoted = true;
-    } else if (ch === sep) {
-      row.push(cell);
-      cell = '';
-    } else if (ch === '\n' || ch === '\r') {
-      if (ch === '\r' && src[i + 1] === '\n') i++;
-      row.push(cell);
-      rows.push(row);
-      row = [];
-      cell = '';
-    } else {
-      cell += ch;
-    }
-  }
-  if (cell !== '' || row.length) {
-    row.push(cell);
-    rows.push(row);
-  }
-  return rows.filter((r) => r.some((c) => c.trim() !== ''));
-}
-
-/** Turns parsed CSV into rows ready to import, plus a list of rows that cannot be imported and why. */
-export function planImport(cells: string[][], team: TeamMember[]): ImportPlan {
-  const [header, ...body] = cells;
-  if (!header) return { rows: [], problems: [{ line: 1, message: 'The file is empty.' }], ignoredColumns: [] };
-
-  const columns = new Map<Field, number>();
-  const ignoredColumns: string[] = [];
-  header.forEach((h, idx) => {
-    const k = key(h);
-    const field = (Object.keys(ALIASES) as Field[]).find((f) => ALIASES[f].includes(k));
-    if (field && !columns.has(field)) columns.set(field, idx);
-    else if (h.trim()) ignoredColumns.push(h.trim());
-  });
-
-  if (!columns.has('name')) {
-    return {
-      rows: [],
-      problems: [{ line: 1, message: 'No "Name" column found. Download the template to see the expected columns.' }],
-      ignoredColumns,
-    };
-  }
-  if (body.length > MAX_IMPORT_ROWS) {
-    return {
-      rows: [],
-      problems: [
-        { line: 1, message: `The file has ${body.length} rows. Import at most ${MAX_IMPORT_ROWS} at a time.` },
-      ],
-      ignoredColumns,
-    };
-  }
-
+/** Turns parsed CSV into customer rows ready to import, plus the rows that cannot be imported and why. */
+export function planImport(cells: string[][], team: TeamMember[]): ImportPlan<ImportRow> {
   const reps = team.filter((m) => m.active);
-  const rows: ImportRow[] = [];
-  const problems: ImportProblem[] = [];
-
-  for (const [idx, cellsOfRow] of body.entries()) {
-    const get = (f: Field) => {
-      const col = columns.get(f);
-      const v = col === undefined ? '' : (cellsOfRow[col] ?? '').trim();
-      return v === '' ? null : v;
-    };
-    const row = readRow(get, reps);
-    if (typeof row === 'string') problems.push({ line: idx + 2, message: row });
-    else rows.push(row);
-  }
-
-  return { rows, problems, ignoredColumns };
+  return planRows(cells, ALIASES, (get) => readRow(get, reps));
 }
 
-/** Validates one CSV row. Returns the row to import, or the reason it cannot be imported. */
-function readRow(get: (f: Field) => string | null, reps: TeamMember[]): ImportRow | string {
+function readRow(get: CellReader<Field>, reps: TeamMember[]): ImportRow | string {
   const name = get('name');
   if (!name) return 'Name is missing.';
+  const long = tooLong(get, LIMITS);
+  if (long) return long;
 
-  for (const [f, max] of Object.entries(LIMITS) as [Field, number][]) {
-    const v = get(f);
-    if (v && v.length > max) return `${LABEL[f]} is longer than ${max} characters.`;
-  }
   const email = get('email')?.toLowerCase() ?? null;
   if (email && !EMAIL.test(email)) return `"${email}" is not a valid email.`;
   const contactEmail = get('contact_email')?.toLowerCase() ?? null;

@@ -1,9 +1,9 @@
 <ion-header class="ion-no-border">
   <ion-toolbar>
     <ion-buttons slot="start">
-      <ion-back-button defaultHref="/app/customers" text=""></ion-back-button>
+      <ion-back-button [defaultHref]="importer.listPath" text=""></ion-back-button>
     </ion-buttons>
-    <ion-title>Import customers</ion-title>
+    <ion-title>{{ importer.title }}</ion-title>
   </ion-toolbar>
 </ion-header>
 
@@ -12,24 +12,21 @@
     @if (result(); as r) {
     <section class="card done">
       <ion-icon name="checkmark-circle-outline" color="primary"></ion-icon>
-      <h2>Imported {{ r.inserted }} customers</h2>
-      @if (r.skipped) {
-      <p>Skipped {{ r.skipped }} already in your list (same phone number).</p>
+      <h2>{{ r.heading }}</h2>
+      @if (r.detail) {
+      <p>{{ r.detail }}</p>
       }
       <div class="row">
-        <ion-button routerLink="/app/customers">See customers</ion-button>
+        <ion-button [routerLink]="importer.listPath">See {{ importer.noun }}</ion-button>
         <ion-button fill="outline" (click)="reset()">Import another file</ion-button>
       </div>
     </section>
     } @else {
     <section class="card">
       <h2>1. Get your list ready</h2>
-      <p>
-        Use one row per customer. Only <strong>Name</strong> is required. Other columns we understand: Category, Phone,
-        Email, Address, City, Pincode, GSTIN, Latitude, Longitude, Rep email, Contact name, Designation, Contact phone.
-      </p>
+      <p>{{ importer.columnsHelp }}</p>
       <p class="muted">From Excel: File → Save As → "CSV UTF-8".</p>
-      <ion-button fill="outline" size="small" [href]="templateHref" download="fieldpulse-customers-template.csv">
+      <ion-button fill="outline" size="small" [href]="templateHref" [download]="importer.templateName">
         <ion-icon slot="start" name="download-outline"></ion-icon>
         Download template
       </ion-button>
@@ -75,21 +72,17 @@
           </caption>
           <thead>
             <tr>
-              <th>Name</th>
-              <th>Category</th>
-              <th>Phone</th>
-              <th>City</th>
-              <th>Contact</th>
+              @for (col of importer.preview; track col.label) {
+              <th>{{ col.label }}</th>
+              }
             </tr>
           </thead>
           <tbody>
             @for (r of preview(); track $index) {
             <tr>
-              <td>{{ r.name }}</td>
-              <td>{{ r.category ?? '' }}</td>
-              <td>{{ r.phone ?? '' }}</td>
-              <td>{{ r.city ?? '' }}</td>
-              <td>{{ r.contact_name ?? '' }}</td>
+              @for (col of importer.preview; track col.label) {
+              <td>{{ col.value(r) }}</td>
+              }
             </tr>
             }
           </tbody>
@@ -101,9 +94,9 @@
       <ion-button expand="block" (click)="runImport()" [disabled]="busy() || !p.rows.length">
         @if (busy()) {
         <ion-spinner name="crescent"></ion-spinner>
-        } @else { Import {{ p.rows.length }} customers }
+        } @else { Import {{ p.rows.length }} {{ importer.noun }} }
       </ion-button>
-      <p class="muted small">Customers whose phone number is already in your list are skipped, not duplicated.</p>
+      <p class="muted small">{{ importer.note }}</p>
     </section>
     } }
   </div>

@@ -1,0 +1,157 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
+    <ion-title>Products</ion-title>
+    @if (canManage()) {
+    <ion-buttons slot="end">
+      <ion-button routerLink="/app/products/import" aria-label="Import from CSV">
+        <ion-icon slot="icon-only" name="cloud-upload-outline"></ion-icon>
+      </ion-button>
+      <ion-button fill="solid" color="primary" class="add-btn" (click)="open(null)">
+        <ion-icon slot="start" name="add-outline"></ion-icon>
+        Add
+      </ion-button>
+    </ion-buttons>
+    }
+  </ion-toolbar>
+  <ion-toolbar class="search">
+    <ion-searchbar
+      placeholder="Search name or SKU"
+      [debounce]="300"
+      (ionInput)="onSearch($event.detail.value)"
+    ></ion-searchbar>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="page">
+  <div class="wrap">
+    @if (loading() && !items().length) {
+    <div class="center"><ion-spinner name="crescent"></ion-spinner></div>
+    } @else if (loadError(); as message) {
+    <div class="empty">
+      <p>{{ message }}</p>
+      <ion-button fill="outline" (click)="load()">Try again</ion-button>
+    </div>
+    } @else if (!items().length) {
+    <div class="empty">
+      @if (search()) {
+      <p>No products match "{{ search() }}".</p>
+      } @else if (canManage()) {
+      <p>No products yet. Bring in your price list from Excel, or add products one by one.</p>
+      <div class="empty-actions">
+        <ion-button routerLink="/app/products/import">Import price list</ion-button>
+        <ion-button fill="outline" (click)="open(null)">Add a product</ion-button>
+      </div>
+      } @else {
+      <p>Your company hasn't added any products yet.</p>
+      }
+    </div>
+    } @else {
+    <ion-list class="rows" lines="full" aria-label="Product list">
+      @for (p of items(); track p.id) {
+      <ion-item [button]="canManage()" [detail]="false" (click)="open(p)" [class.inactive]="!p.active">
+        <ion-label>
+          <h2>{{ p.name }}</h2>
+          <p>{{ details(p) }}</p>
+        </ion-label>
+        <div slot="end" class="price">
+          <strong>{{ price(p.price) }}</strong>
+          <span>+{{ p.taxRate }}% GST</span>
+          @if (p.mrp !== null) {
+          <span>MRP {{ price(p.mrp) }}</span>
+          } @if (!p.active) {
+          <span class="chip off">Inactive</span>
+          }
+        </div>
+      </ion-item>
+      }
+    </ion-list>
+    @if (items().length === pageSize) {
+    <p class="more">Showing the first {{ pageSize }}. Search to find others.</p>
+    } }
+  </div>
+
+  <ion-modal [isOpen]="formOpen()" (didDismiss)="formOpen.set(false)">
+    <ng-template>
+      <ion-header>
+        <ion-toolbar>
+          <ion-title>{{ editing() ? 'Edit product' : 'New product' }}</ion-title>
+          <ion-buttons slot="end">
+            <ion-button (click)="formOpen.set(false)" aria-label="Close">
+              <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+            </ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+      <ion-content class="ion-padding">
+        <form class="sheet" [formGroup]="form" (ngSubmit)="save()" novalidate>
+          <ion-input
+            formControlName="name"
+            label="Product name"
+            labelPlacement="floating"
+            fill="outline"
+            errorText="Enter the product name"
+          ></ion-input>
+          <div class="two">
+            <ion-input formControlName="sku" label="SKU / code" labelPlacement="floating" fill="outline"></ion-input>
+            <ion-input
+              formControlName="unit"
+              label="Unit"
+              labelPlacement="floating"
+              fill="outline"
+              helperText="pcs, box, kg…"
+              errorText="Enter a unit"
+            ></ion-input>
+          </div>
+          <ion-input formControlName="category" label="Category" labelPlacement="floating" fill="outline"></ion-input>
+          <div class="two">
+            <ion-input
+              formControlName="price"
+              inputmode="decimal"
+              label="Price (before tax)"
+              labelPlacement="floating"
+              fill="outline"
+              errorText="Enter an amount like 32.50"
+            ></ion-input>
+            <ion-input
+              formControlName="mrp"
+              inputmode="decimal"
+              label="MRP"
+              labelPlacement="floating"
+              fill="outline"
+              errorText="Enter an amount like 40"
+            ></ion-input>
+          </div>
+          <div class="two">
+            <ion-input
+              formControlName="taxRate"
+              inputmode="decimal"
+              label="GST %"
+              labelPlacement="floating"
+              fill="outline"
+              helperText="0, 5, 12, 18 or 28"
+              errorText="Enter a percentage"
+            ></ion-input>
+            <ion-input formControlName="hsn" label="HSN code" labelPlacement="floating" fill="outline"></ion-input>
+          </div>
+          <ion-toggle formControlName="active" justify="space-between">Available to order (active)</ion-toggle>
+          @if (formError(); as message) {
+          <ion-text color="danger"><p class="error" role="alert">{{ message }}</p></ion-text>
+          }
+          <ion-button type="submit" expand="block" [disabled]="busy()">
+            @if (busy()) {
+            <ion-spinner name="crescent"></ion-spinner>
+            } @else { {{ editing() ? 'Save changes' : 'Add product' }} }
+          </ion-button>
+          @if (editing() && isAdmin()) {
+          <ion-button fill="clear" color="danger" expand="block" (click)="remove()" [disabled]="busy()">
+            Delete product
+          </ion-button>
+          }
+        </form>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+</ion-content>

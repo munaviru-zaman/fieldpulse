@@ -1,6 +1,6 @@
 # FieldPulse â€” Plan (v1)
 
-> Status: **Building v1.** Steps 0-4 done. Next: step 5 (products + CSV import). Real Supabase setup: docs/supabase-setup.md. Add notes inline (e.g. `> NOTE: ...`).
+> Status: **Building v1.** Steps 0-5 done. Next: step 6 (visit plans). Real Supabase setup: docs/supabase-setup.md. Add notes inline (e.g. `> NOTE: ...`).
 
 ## 1. What FieldPulse is
 

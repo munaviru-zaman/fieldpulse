@@ -194,12 +194,60 @@ export const CUSTOMERS = {
   }),
 };
 
+export interface FakeProduct {
+  id: string;
+  companyName: string;
+  sku: string | null;
+  name: string;
+  category: string | null;
+  unit: string;
+  price: number;
+  mrp: number | null;
+  tax_rate: number;
+  hsn: string | null;
+  active: boolean;
+}
+
+function seedProduct(id: string, name: string, extra: Partial<FakeProduct> = {}): FakeProduct {
+  return {
+    id,
+    companyName: 'Acme Traders',
+    sku: null,
+    name,
+    category: null,
+    unit: 'pcs',
+    price: 0,
+    mrp: null,
+    tax_rate: 0,
+    hsn: null,
+    active: true,
+    ...extra,
+  };
+}
+
+export const PRODUCTS = {
+  soap: seedProduct('e0000000-0000-4000-8000-000000000001', 'Neem Soap 100g', {
+    sku: 'SOAP-100',
+    category: 'Personal care',
+    price: 32.5,
+    mrp: 40,
+    tax_rate: 18,
+  }),
+  oldOil: seedProduct('e0000000-0000-4000-8000-000000000002', 'Old Oil Pack', {
+    sku: 'OIL-OLD',
+    price: 150,
+    tax_rate: 5,
+    active: false,
+  }),
+};
+
 export interface SupabaseMock {
   /** The link an invited person would get in their email. */
   inviteLink(email: string): string;
   user(email: string): FakeUser | undefined;
   customers(): FakeCustomer[];
   contacts(): FakeContact[];
+  products(): FakeProduct[];
 }
 
 const RLS_ERROR = { code: '42501', message: 'new row violates row-level security policy' };
@@ -219,6 +267,7 @@ export async function mockSupabase(page: Page): Promise<SupabaseMock> {
       email: null,
     },
   ];
+  const products: FakeProduct[] = Object.values(PRODUCTS).map((p) => ({ ...p }));
   let seq = 100;
   const newId = (prefix: string) => `${prefix}0000000-0000-4000-8000-${String(seq++).padStart(12, '0')}`;
 
@@ -430,6 +479,70 @@ export async function mockSupabase(page: Page): Promise<SupabaseMock> {
       return json(route, 200, { inserted, skipped });
     }
 
+    // ---- Products (everyone in the company reads; admins/managers write; admins delete)
+    if (url.pathname === '/rest/v1/products') {
+      if (!me) return json(route, 401, { message: 'JWT required' });
+      const manages = me.role !== 'rep';
+      if (req.method() === 'GET') {
+        let rows = products.filter((p) => p.companyName === me.companyName);
+        if (url.searchParams.get('active') === 'eq.true') rows = rows.filter((p) => p.active);
+        const term = /\*([^*]+)\*/.exec(url.searchParams.get('or') ?? '')?.[1]?.toLowerCase();
+        if (term) rows = rows.filter((p) => [p.name, p.sku].some((v) => v?.toLowerCase().includes(term)));
+        rows.sort((a, b) => a.name.localeCompare(b.name));
+        return reply(rows.map(({ companyName, ...row }) => (void companyName, row)));
+      }
+      if (req.method() === 'POST') {
+        if (!manages) return json(route, 403, RLS_ERROR);
+        const body = req.postDataJSON() as Partial<FakeProduct>;
+        if (body.sku && products.some((p) => p.sku?.toLowerCase() === body.sku?.toLowerCase())) {
+          return json(route, 409, {
+            code: '23505',
+            message: 'duplicate key value violates unique constraint "products_company_sku_idx"',
+          });
+        }
+        const p = seedProduct(newId('e'), body.name ?? '', { ...body, companyName: me.companyName });
+        products.push(p);
+        return reply([{ id: p.id }]);
+      }
+      const target = products.find((p) => p.id === idFilter && p.companyName === me.companyName);
+      if (req.method() === 'PATCH') {
+        if (!target || !manages) return reply([]);
+        Object.assign(target, req.postDataJSON() as Partial<FakeProduct>);
+        return reply([{ id: target.id }]);
+      }
+      if (req.method() === 'DELETE') {
+        if (!target || me.role !== 'admin') return reply([]);
+        products.splice(products.indexOf(target), 1);
+        return reply([{ id: target.id }]);
+      }
+    }
+
+    if (url.pathname === '/rest/v1/rpc/import_products') {
+      if (!me || me.role === 'rep')
+        return json(route, 400, { message: 'only admins and managers can import products' });
+      const { p_rows } = req.postDataJSON() as { p_rows: Partial<FakeProduct>[] };
+      let inserted = 0;
+      let updated = 0;
+      for (const r of p_rows) {
+        const found = products.find(
+          (p) =>
+            p.companyName === me.companyName &&
+            (r.sku
+              ? p.sku?.toLowerCase() === r.sku.toLowerCase()
+              : !p.sku && p.name.toLowerCase() === r.name?.toLowerCase()),
+        );
+        const values = Object.fromEntries(Object.entries(r).filter(([, v]) => v !== null));
+        if (found) {
+          Object.assign(found, values, { sku: found.sku, active: true }); // the database keeps the stored SKU
+          updated++;
+        } else {
+          products.push(seedProduct(newId('e'), r.name ?? '', { ...values, companyName: me.companyName }));
+          inserted++;
+        }
+      }
+      return json(route, 200, { inserted, updated });
+    }
+
     return json(route, 404, { message: `not mocked: ${req.method()} ${url.pathname}` });
   });
 
@@ -443,5 +556,6 @@ export async function mockSupabase(page: Page): Promise<SupabaseMock> {
     user: (email: string) => users.get(email),
     customers: () => customers,
     contacts: () => contacts,
+    products: () => products,
   };
 }

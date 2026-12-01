@@ -1,0 +1,153 @@
+ion-toolbar {
+  --background: var(--fp-canvas);
+}
+
+.search {
+  --padding-start: 8px;
+  --padding-end: 8px;
+}
+
+.page {
+  --background: var(--fp-canvas);
+}
+
+.add-btn {
+  --border-radius: 10px;
+  margin-inline-end: 8px;
+}
+
+.wrap {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 4px 16px 32px;
+}
+
+.rows {
+  border: 1px solid var(--fp-line);
+  border-radius: 14px;
+  overflow: hidden;
+  padding: 0;
+}
+
+ion-item {
+  --padding-start: 14px;
+  --inner-padding-end: 10px;
+
+  h2 {
+    font-weight: 600;
+    font-size: 1rem;
+  }
+
+  p {
+    color: var(--fp-muted);
+  }
+
+  .phone {
+    font-size: 0.82rem;
+  }
+
+  &.inactive {
+    opacity: 0.6;
+  }
+}
+
+.chips {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.chip {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.rep {
+  background: var(--fp-teal-soft);
+  color: var(--ion-color-primary);
+}
+
+.none {
+  background: #fdf1dc;
+  color: #8a5a00;
+}
+
+.off {
+  background: #f1e4e4;
+  color: #8c2f2f;
+}
+
+.center {
+  display: grid;
+  place-items: center;
+  padding: 48px;
+}
+
+.empty {
+  margin-top: 24px;
+  padding: 20px;
+  text-align: center;
+  color: var(--fp-muted);
+}
+
+.empty-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.more {
+  text-align: center;
+  color: var(--fp-muted);
+  font-size: 0.85rem;
+}
+
+.price {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  text-align: end;
+
+  strong {
+    font-size: 1rem;
+  }
+
+  span {
+    font-size: 0.75rem;
+    color: var(--fp-muted);
+  }
+
+  .chip {
+    margin-top: 2px;
+  }
+}
+
+.sheet {
+  display: grid;
+  gap: 14px;
+  max-width: 480px;
+  margin: 0 auto;
+
+  ion-button[type='submit'] {
+    --border-radius: 10px;
+    min-height: 48px;
+    margin-top: 6px;
+  }
+}
+
+.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.error {
+  margin: 0;
+  font-size: 0.9rem;
+}

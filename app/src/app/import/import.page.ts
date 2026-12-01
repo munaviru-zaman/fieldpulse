@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import type { Type } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, Injector, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
   IonBackButton,
   IonButton,
@@ -15,17 +16,16 @@ import {
 import { addIcons } from 'ionicons';
 import { checkmarkCircleOutline, documentTextOutline, downloadOutline } from 'ionicons/icons';
 
-import { TeamService } from '../team/team.service';
+import type { ImportPlan } from '../core/csv';
+import { parseCsv } from '../core/csv';
 
-import type { ImportPlan } from './csv';
-import { CSV_TEMPLATE, parseCsv, planImport } from './csv';
-import type { ImportResult } from './customers.service';
-import { CustomersService } from './customers.service';
+import type { Importer, ImportOutcome } from './importer';
 
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 
+/** Shared CSV import screen. The route's `data.importer` says what is being imported. */
 @Component({
-  selector: 'app-customer-import',
+  selector: 'app-import',
   templateUrl: 'import.page.html',
   styleUrls: ['import.page.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -44,18 +44,19 @@ const MAX_FILE_BYTES = 5 * 1024 * 1024;
   ],
 })
 export class ImportPage {
-  private readonly customers = inject(CustomersService);
-  private readonly teamService = inject(TeamService);
+  readonly importer: Importer<unknown> = inject(Injector).get(
+    inject(ActivatedRoute).snapshot.data['importer'] as Type<Importer<unknown>>,
+  );
 
   readonly fileName = signal<string | null>(null);
-  readonly plan = signal<ImportPlan | null>(null);
+  readonly plan = signal<ImportPlan<unknown> | null>(null);
   readonly fileError = signal<string | null>(null);
   readonly busy = signal(false);
   readonly importError = signal<string | null>(null);
-  readonly result = signal<ImportResult | null>(null);
+  readonly result = signal<ImportOutcome | null>(null);
 
   readonly preview = computed(() => this.plan()?.rows.slice(0, 5) ?? []);
-  readonly templateHref = `data:text/csv;charset=utf-8,${encodeURIComponent(CSV_TEMPLATE)}`;
+  readonly templateHref = `data:text/csv;charset=utf-8,${encodeURIComponent(this.importer.template)}`;
 
   constructor() {
     addIcons({ downloadOutline, documentTextOutline, checkmarkCircleOutline });
@@ -77,8 +78,7 @@ export class ImportPage {
       this.fileError.set('The file is larger than 5 MB. Split it into smaller files.');
       return;
     }
-    const [text, team] = await Promise.all([file.text(), this.teamService.list().catch(() => [])]);
-    this.plan.set(planImport(parseCsv(text), team));
+    this.plan.set(await this.importer.plan(parseCsv(await file.text())));
   }
 
   async runImport(): Promise<void> {
@@ -86,7 +86,7 @@ export class ImportPage {
     if (!rows?.length) return;
     this.busy.set(true);
     this.importError.set(null);
-    const outcome = await this.customers.import(rows);
+    const outcome = await this.importer.run(rows);
     this.busy.set(false);
     if ('error' in outcome) {
       this.importError.set(outcome.error);

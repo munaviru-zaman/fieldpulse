@@ -1,6 +1,7 @@
+import { parseCsv } from '../core/csv';
 import type { TeamMember } from '../team/team.service';
 
-import { CSV_TEMPLATE, parseCsv, planImport } from './csv';
+import { CSV_TEMPLATE, planImport } from './csv';
 import { directionsUrl, friendly, searchTerm, whatsappNumber } from './customers.service';
 
 const ravi: TeamMember = {
