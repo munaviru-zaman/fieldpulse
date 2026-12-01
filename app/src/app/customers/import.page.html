@@ -1,0 +1,110 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/app/customers" text=""></ion-back-button>
+    </ion-buttons>
+    <ion-title>Import customers</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="page">
+  <div class="wrap">
+    @if (result(); as r) {
+    <section class="card done">
+      <ion-icon name="checkmark-circle-outline" color="primary"></ion-icon>
+      <h2>Imported {{ r.inserted }} customers</h2>
+      @if (r.skipped) {
+      <p>Skipped {{ r.skipped }} already in your list (same phone number).</p>
+      }
+      <div class="row">
+        <ion-button routerLink="/app/customers">See customers</ion-button>
+        <ion-button fill="outline" (click)="reset()">Import another file</ion-button>
+      </div>
+    </section>
+    } @else {
+    <section class="card">
+      <h2>1. Get your list ready</h2>
+      <p>
+        Use one row per customer. Only <strong>Name</strong> is required. Other columns we understand: Category, Phone,
+        Email, Address, City, Pincode, GSTIN, Latitude, Longitude, Rep email, Contact name, Designation, Contact phone.
+      </p>
+      <p class="muted">From Excel: File → Save As → "CSV UTF-8".</p>
+      <ion-button fill="outline" size="small" [href]="templateHref" download="fieldpulse-customers-template.csv">
+        <ion-icon slot="start" name="download-outline"></ion-icon>
+        Download template
+      </ion-button>
+    </section>
+
+    <section class="card">
+      <h2>2. Choose the file</h2>
+      <label class="file">
+        <ion-icon name="document-text-outline"></ion-icon>
+        <span>{{ fileName() ?? 'Choose a CSV file' }}</span>
+        <input type="file" accept=".csv,text/csv" (change)="onFile($event)" aria-label="CSV file" />
+      </label>
+      @if (fileError(); as m) {
+      <ion-text color="danger"><p class="error" role="alert">{{ m }}</p></ion-text>
+      }
+    </section>
+
+    @if (plan(); as p) {
+    <section class="card" aria-label="Import check">
+      <h2>3. Check and import</h2>
+      <div class="counts">
+        <div class="ok"><strong>{{ p.rows.length }}</strong> ready to import</div>
+        @if (p.problems.length) {
+        <div class="bad"><strong>{{ p.problems.length }}</strong> with problems (will be left out)</div>
+        }
+      </div>
+
+      @if (p.ignoredColumns.length) {
+      <p class="muted">Ignored columns: {{ p.ignoredColumns.join(', ') }}</p>
+      } @if (p.problems.length) {
+      <ul class="problems" aria-label="Problems">
+        @for (pr of p.problems.slice(0, 20); track pr.line) {
+        <li><span>Line {{ pr.line }}</span> {{ pr.message }}</li>
+        } @if (p.problems.length > 20) {
+        <li class="muted">…and {{ p.problems.length - 20 }} more</li>
+        }
+      </ul>
+      } @if (preview().length) {
+      <div class="table-wrap">
+        <table>
+          <caption>
+            First rows
+          </caption>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Category</th>
+              <th>Phone</th>
+              <th>City</th>
+              <th>Contact</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of preview(); track $index) {
+            <tr>
+              <td>{{ r.name }}</td>
+              <td>{{ r.category ?? '' }}</td>
+              <td>{{ r.phone ?? '' }}</td>
+              <td>{{ r.city ?? '' }}</td>
+              <td>{{ r.contact_name ?? '' }}</td>
+            </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      } @if (importError(); as m) {
+      <ion-text color="danger"><p class="error" role="alert">{{ m }}</p></ion-text>
+      }
+      <ion-button expand="block" (click)="runImport()" [disabled]="busy() || !p.rows.length">
+        @if (busy()) {
+        <ion-spinner name="crescent"></ion-spinner>
+        } @else { Import {{ p.rows.length }} customers }
+      </ion-button>
+      <p class="muted small">Customers whose phone number is already in your list are skipped, not duplicated.</p>
+    </section>
+    } }
+  </div>
+</ion-content>

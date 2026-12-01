@@ -13,7 +13,7 @@ export const NAV: Record<AppRole, NavItem[]> = {
   admin: [
     { label: 'Dashboard', icon: 'grid-outline', path: '/app/admin' },
     { label: 'Team', icon: 'people-outline', path: '/app/team' },
-    soon('Customers', 'storefront-outline'),
+    { label: 'Customers', icon: 'storefront-outline', path: '/app/customers' },
     soon('Products', 'cube-outline'),
     soon('Visit plans', 'map-outline'),
     soon('Orders', 'cart-outline'),
@@ -26,7 +26,7 @@ export const NAV: Record<AppRole, NavItem[]> = {
     { label: 'Dashboard', icon: 'grid-outline', path: '/app/manager' },
     soon('Visit plans', 'map-outline'),
     { label: 'Team', icon: 'people-outline', path: '/app/team' },
-    soon('Customers', 'storefront-outline'),
+    { label: 'Customers', icon: 'storefront-outline', path: '/app/customers' },
     soon('Orders', 'cart-outline'),
     soon('Collections', 'wallet-outline'),
     soon('Leads', 'funnel-outline'),
@@ -34,7 +34,7 @@ export const NAV: Record<AppRole, NavItem[]> = {
   ],
   rep: [
     { label: 'Today', icon: 'today-outline', path: '/app/rep' },
-    soon('Customers', 'storefront-outline'),
+    { label: 'Customers', icon: 'storefront-outline', path: '/app/customers' },
     soon('Orders', 'cart-outline'),
     soon('Collections', 'wallet-outline'),
     soon('Leads', 'funnel-outline'),

@@ -116,16 +116,111 @@ function profileRow(u: FakeUser) {
   };
 }
 
+interface FakeContact {
+  id: string;
+  customer_id: string;
+  name: string;
+  designation: string | null;
+  phone: string | null;
+  email: string | null;
+}
+
+export interface FakeCustomer {
+  id: string;
+  companyName: string;
+  name: string;
+  category: string | null;
+  phone: string | null;
+  email: string | null;
+  address: string | null;
+  city: string | null;
+  pincode: string | null;
+  gstin: string | null;
+  lat: number | null;
+  lng: number | null;
+  assigned_to: string | null;
+  active: boolean;
+}
+
+const CUSTOMER_FIELDS = [
+  'name',
+  'category',
+  'phone',
+  'email',
+  'address',
+  'city',
+  'pincode',
+  'gstin',
+  'lat',
+  'lng',
+  'assigned_to',
+  'active',
+] as const;
+
+function seedCustomer(id: string, name: string, extra: Partial<FakeCustomer> = {}): FakeCustomer {
+  return {
+    id,
+    companyName: 'Acme Traders',
+    name,
+    category: null,
+    phone: null,
+    email: null,
+    address: null,
+    city: null,
+    pincode: null,
+    gstin: null,
+    lat: null,
+    lng: null,
+    assigned_to: null,
+    active: true,
+    ...extra,
+  };
+}
+
+export const CUSTOMERS = {
+  sharma: seedCustomer('c0000000-0000-4000-8000-000000000001', 'Sharma Stores', {
+    category: 'Retailer',
+    phone: '98450 11111',
+    address: '12 MG Road',
+    city: 'Kochi',
+    lat: 9.9312,
+    lng: 76.2673,
+    assigned_to: USERS.rep.id,
+  }),
+  gupta: seedCustomer('c0000000-0000-4000-8000-000000000002', 'Gupta Medicals', {
+    category: 'Pharmacy',
+    phone: '98450 22222',
+    city: 'Ernakulam',
+  }),
+};
+
 export interface SupabaseMock {
   /** The link an invited person would get in their email. */
   inviteLink(email: string): string;
   user(email: string): FakeUser | undefined;
+  customers(): FakeCustomer[];
+  contacts(): FakeContact[];
 }
+
+const RLS_ERROR = { code: '42501', message: 'new row violates row-level security policy' };
 
 export async function mockSupabase(page: Page): Promise<SupabaseMock> {
   const users = new Map<string, FakeUser>(Object.values(USERS).map((u) => [u.email, { ...u }]));
   const byId = (id: string | undefined) => [...users.values()].find((u) => u.id === id);
   let nextId = 5;
+  const customers: FakeCustomer[] = Object.values(CUSTOMERS).map((c) => ({ ...c }));
+  const contacts: FakeContact[] = [
+    {
+      id: 'd0000000-0000-4000-8000-000000000001',
+      customer_id: CUSTOMERS.sharma.id,
+      name: 'Rakesh Sharma',
+      designation: 'Owner',
+      phone: '98450 33333',
+      email: null,
+    },
+  ];
+  let seq = 100;
+  const newId = (prefix: string) => `${prefix}0000000-0000-4000-8000-${String(seq++).padStart(12, '0')}`;
 
   await page.route('https://your-project.supabase.co/**', async (route) => {
     const req = route.request();
@@ -235,6 +330,106 @@ export async function mockSupabase(page: Page): Promise<SupabaseMock> {
       return json(route, 200, wantsObject ? (out[0] ?? null) : out);
     }
 
+    // ---- Customers (visibility mirrors the RLS policies)
+    const visible = (c: FakeCustomer) =>
+      !!me && c.companyName === me.companyName && (me.role !== 'rep' || c.assigned_to === me.id);
+    const wantsObject = (req.headers()['accept'] ?? '').includes('vnd.pgrst.object');
+    const reply = (rows: unknown[]) =>
+      json(route, req.method() === 'POST' ? 201 : 200, wantsObject ? (rows[0] ?? null) : rows);
+    const idFilter = url.searchParams.get('id')?.replace('eq.', '');
+    const customerOut = (c: FakeCustomer) => {
+      const { companyName, ...row } = c;
+      void companyName;
+      return (url.searchParams.get('select') ?? '').includes('contacts(')
+        ? { ...row, contacts: contacts.filter((k) => k.customer_id === c.id) }
+        : row;
+    };
+
+    if (url.pathname === '/rest/v1/customers') {
+      if (!me) return json(route, 401, { message: 'JWT required' });
+      if (req.method() === 'GET') {
+        let rows = customers.filter(visible);
+        if (idFilter) rows = rows.filter((c) => c.id === idFilter);
+        const term = /\*([^*]+)\*/.exec(url.searchParams.get('or') ?? '')?.[1]?.toLowerCase();
+        if (term) rows = rows.filter((c) => [c.name, c.city, c.phone].some((v) => v?.toLowerCase().includes(term)));
+        rows.sort((a, b) => a.name.localeCompare(b.name));
+        return reply(rows.map(customerOut));
+      }
+      if (req.method() === 'POST') {
+        const body = req.postDataJSON() as Partial<FakeCustomer>;
+        const c = seedCustomer(newId('c'), body.name ?? '', { ...body, companyName: me.companyName });
+        if (me.role === 'rep' && c.assigned_to !== me.id) return json(route, 403, RLS_ERROR);
+        customers.push(c);
+        return reply([{ id: c.id }]);
+      }
+      const target = customers.find((c) => c.id === idFilter && visible(c));
+      if (req.method() === 'PATCH') {
+        if (!target) return reply([]);
+        const patch = req.postDataJSON() as Record<string, unknown>;
+        for (const f of CUSTOMER_FIELDS) if (f in patch) (target as unknown as Record<string, unknown>)[f] = patch[f];
+        return reply([{ id: target.id }]);
+      }
+      if (req.method() === 'DELETE') {
+        if (!target || me.role !== 'admin') return reply([]);
+        customers.splice(customers.indexOf(target), 1);
+        return reply([{ id: target.id }]);
+      }
+    }
+
+    if (url.pathname === '/rest/v1/contacts') {
+      if (!me) return json(route, 401, { message: 'JWT required' });
+      const canSee = (customerId: string) => customers.some((c) => c.id === customerId && visible(c));
+      if (req.method() === 'POST') {
+        const body = req.postDataJSON() as Omit<FakeContact, 'id'>;
+        if (!canSee(body.customer_id)) return json(route, 403, RLS_ERROR);
+        const k = { ...body, id: newId('d') };
+        contacts.push(k);
+        return reply([{ id: k.id }]);
+      }
+      const target = contacts.find((k) => k.id === idFilter && canSee(k.customer_id));
+      if (!target) return reply([]);
+      if (req.method() === 'PATCH') Object.assign(target, req.postDataJSON() as Partial<FakeContact>);
+      if (req.method() === 'DELETE') contacts.splice(contacts.indexOf(target), 1);
+      return reply([{ id: target.id }]);
+    }
+
+    if (url.pathname === '/rest/v1/rpc/import_customers') {
+      if (!me || me.role === 'rep') {
+        return json(route, 400, { message: 'only admins and managers can import customers' });
+      }
+      const { p_rows } = req.postDataJSON() as { p_rows: Record<string, unknown>[] };
+      const digits = (p: unknown) =>
+        String(p ?? '')
+          .replace(/\D/g, '')
+          .slice(-10);
+      let inserted = 0;
+      let skipped = 0;
+      for (const r of p_rows) {
+        const d = digits(r['phone']);
+        if (d && customers.some((c) => c.companyName === me.companyName && digits(c.phone) === d)) {
+          skipped++;
+          continue;
+        }
+        const c = seedCustomer(newId('c'), String(r['name']), { companyName: me.companyName });
+        for (const f of CUSTOMER_FIELDS) {
+          if (f in r && f !== 'active') (c as unknown as Record<string, unknown>)[f] = r[f];
+        }
+        customers.push(c);
+        if (r['contact_name']) {
+          contacts.push({
+            id: newId('d'),
+            customer_id: c.id,
+            name: String(r['contact_name']),
+            designation: (r['contact_designation'] as string | null) ?? null,
+            phone: (r['contact_phone'] as string | null) ?? null,
+            email: (r['contact_email'] as string | null) ?? null,
+          });
+        }
+        inserted++;
+      }
+      return json(route, 200, { inserted, skipped });
+    }
+
     return json(route, 404, { message: `not mocked: ${req.method()} ${url.pathname}` });
   });
 
@@ -246,5 +441,7 @@ export async function mockSupabase(page: Page): Promise<SupabaseMock> {
       return `/set-password#access_token=${s.access_token}&expires_at=${s.expires_at}&expires_in=3600&refresh_token=${s.refresh_token}&token_type=bearer&type=invite`;
     },
     user: (email: string) => users.get(email),
+    customers: () => customers,
+    contacts: () => contacts,
   };
 }

@@ -43,6 +43,19 @@ export const routes: Routes = [
         canActivate: [roleGuard('admin', 'manager')],
         loadComponent: () => import('./team/team.page').then((m) => m.TeamPage),
       },
+      {
+        path: 'customers',
+        loadComponent: () => import('./customers/customers.page').then((m) => m.CustomersPage),
+      },
+      {
+        path: 'customers/import',
+        canActivate: [roleGuard('admin', 'manager')],
+        loadComponent: () => import('./customers/import.page').then((m) => m.ImportPage),
+      },
+      {
+        path: 'customers/:id',
+        loadComponent: () => import('./customers/customer-detail.page').then((m) => m.CustomerDetailPage),
+      },
       { path: '', pathMatch: 'full', canActivate: [roleHomeGuard], children: [] },
     ],
   },

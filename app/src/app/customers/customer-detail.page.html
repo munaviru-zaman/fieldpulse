@@ -1,0 +1,223 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/app/customers" text=""></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ customer()?.name ?? 'Customer' }}</ion-title>
+    @if (customer()) {
+    <ion-buttons slot="end">
+      <ion-button (click)="editError.set(null); editOpen.set(true)">
+        <ion-icon slot="start" name="create-outline"></ion-icon>
+        Edit
+      </ion-button>
+    </ion-buttons>
+    }
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="page">
+  <div class="wrap">
+    @if (loading() && !customer()) {
+    <div class="center"><ion-spinner name="crescent"></ion-spinner></div>
+    } @else if (loadError(); as message) {
+    <div class="empty">
+      <p>{{ message }}</p>
+      <ion-button fill="outline" (click)="load()">Try again</ion-button>
+    </div>
+    } @else if (customer(); as c) {
+    <section class="card head">
+      <h1>{{ c.name }}</h1>
+      <div class="tags">
+        @if (c.category) {
+        <span class="chip">{{ c.category }}</span>
+        } @if (!c.active) {
+        <span class="chip off">Inactive</span>
+        } @if (repName(); as rep) {
+        <span class="chip rep">Rep: {{ rep }}</span>
+        }
+      </div>
+      @if (links(); as l) {
+      <nav class="actions" aria-label="Contact this customer">
+        <a [class.disabled]="!l.call" [attr.href]="l.call" [attr.aria-disabled]="!l.call">
+          <ion-icon name="call-outline"></ion-icon><span>Call</span>
+        </a>
+        <a [class.disabled]="!l.whatsapp" [attr.href]="l.whatsapp" target="_blank" rel="noopener">
+          <ion-icon name="logo-whatsapp"></ion-icon><span>WhatsApp</span>
+        </a>
+        <a [class.disabled]="!l.email" [attr.href]="l.email">
+          <ion-icon name="mail-outline"></ion-icon><span>Email</span>
+        </a>
+        <a [class.disabled]="!l.directions" [attr.href]="l.directions" target="_blank" rel="noopener">
+          <ion-icon name="navigate-outline"></ion-icon><span>Directions</span>
+        </a>
+      </nav>
+      }
+    </section>
+
+    <section class="card">
+      <dl class="facts">
+        <div>
+          <dt>Phone</dt>
+          <dd>{{ c.phone || '—' }}</dd>
+        </div>
+        <div>
+          <dt>Email</dt>
+          <dd>{{ c.email || '—' }}</dd>
+        </div>
+        <div class="wide">
+          <dt>Address</dt>
+          <dd>{{ c.address || '—' }}</dd>
+        </div>
+        <div>
+          <dt>City</dt>
+          <dd>{{ c.city || '—' }}{{ c.pincode ? ' ' + c.pincode : '' }}</dd>
+        </div>
+        <div>
+          <dt>GSTIN</dt>
+          <dd>{{ c.gstin || '—' }}</dd>
+        </div>
+        <div class="wide">
+          <dt>Location pin</dt>
+          <dd>{{ c.lat !== null ? c.lat.toFixed(5) + ', ' + c.lng?.toFixed(5) : 'Not pinned yet' }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="contacts">
+      <div class="section-head">
+        <h2>Contact persons</h2>
+        <ion-button fill="clear" size="small" (click)="openContact(null)">
+          <ion-icon slot="start" name="add-outline"></ion-icon>
+          Add contact
+        </ion-button>
+      </div>
+      @if (c.contacts.length) {
+      <ion-list class="rows" lines="full" aria-label="Contact persons">
+        @for (p of c.contacts; track p.id) {
+        <ion-item>
+          <ion-label class="tap" (click)="openContact(p)">
+            <h3>{{ p.name }}</h3>
+            <p>{{ contactLine(p) }}</p>
+          </ion-label>
+          @if (p.phone) {
+          <ion-button slot="end" fill="clear" [href]="telLink(p.phone)" [attr.aria-label]="'Call ' + p.name">
+            <ion-icon slot="icon-only" name="call-outline"></ion-icon>
+          </ion-button>
+          } @if (wa(p.phone); as num) {
+          <ion-button
+            slot="end"
+            fill="clear"
+            [href]="'https://wa.me/' + num"
+            target="_blank"
+            [attr.aria-label]="'WhatsApp ' + p.name"
+          >
+            <ion-icon slot="icon-only" name="logo-whatsapp"></ion-icon>
+          </ion-button>
+          }
+        </ion-item>
+        }
+      </ion-list>
+      } @else {
+      <p class="muted">No contact persons yet. Add the owner or purchase manager you deal with.</p>
+      }
+    </section>
+
+    @if (isAdmin()) {
+    <ion-button class="delete" fill="clear" color="danger" (click)="deleteCustomer()">
+      <ion-icon slot="start" name="trash-outline"></ion-icon>
+      Delete customer
+    </ion-button>
+    } }
+  </div>
+
+  <!-- Edit customer -->
+  <ion-modal [isOpen]="editOpen()" (didDismiss)="editOpen.set(false)">
+    <ng-template>
+      <ion-header>
+        <ion-toolbar>
+          <ion-title>Edit customer</ion-title>
+          <ion-buttons slot="end">
+            <ion-button (click)="editOpen.set(false)" aria-label="Close">
+              <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+            </ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+      <ion-content class="ion-padding">
+        <app-customer-form
+          [customer]="customer()"
+          [team]="assignable()"
+          [canAssign]="canManage()"
+          [myId]="myId()"
+          [busy]="editBusy()"
+          [error]="editError()"
+          (saved)="saveCustomer($event)"
+        ></app-customer-form>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+
+  <!-- Add / edit contact -->
+  <ion-modal [isOpen]="contactOpen()" (didDismiss)="contactOpen.set(false)">
+    <ng-template>
+      <ion-header>
+        <ion-toolbar>
+          <ion-title>{{ contactEditing() ? 'Edit contact' : 'New contact' }}</ion-title>
+          <ion-buttons slot="end">
+            <ion-button (click)="contactOpen.set(false)" aria-label="Close">
+              <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+            </ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+      <ion-content class="ion-padding">
+        <form class="sheet" [formGroup]="contactForm" (ngSubmit)="saveContact()" novalidate>
+          <ion-input
+            formControlName="name"
+            label="Name"
+            labelPlacement="floating"
+            fill="outline"
+            errorText="Enter their name"
+          ></ion-input>
+          <ion-input
+            formControlName="designation"
+            label="Designation"
+            labelPlacement="floating"
+            fill="outline"
+            helperText="e.g. Owner, Purchase manager"
+          ></ion-input>
+          <ion-input
+            formControlName="phone"
+            type="tel"
+            inputmode="tel"
+            label="Phone"
+            labelPlacement="floating"
+            fill="outline"
+          ></ion-input>
+          <ion-input
+            formControlName="email"
+            type="email"
+            inputmode="email"
+            label="Email"
+            labelPlacement="floating"
+            fill="outline"
+            errorText="Enter a valid email"
+          ></ion-input>
+          @if (contactError(); as message) {
+          <ion-text color="danger"><p class="error" role="alert">{{ message }}</p></ion-text>
+          }
+          <ion-button type="submit" expand="block" [disabled]="contactBusy()">
+            @if (contactBusy()) {
+            <ion-spinner name="crescent"></ion-spinner>
+            } @else { Save contact }
+          </ion-button>
+          @if (contactEditing()) {
+          <ion-button fill="clear" color="danger" expand="block" (click)="removeContact()" [disabled]="contactBusy()">
+            Remove contact
+          </ion-button>
+          }
+        </form>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+</ion-content>
