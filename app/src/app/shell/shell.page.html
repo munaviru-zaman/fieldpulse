@@ -1,0 +1,47 @@
+<ion-split-pane contentId="main" when="lg">
+  <ion-menu contentId="main" type="overlay">
+    <ion-content class="menu">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <div class="brand-name">FieldPulse</div>
+          <div class="company">{{ profile()?.companyName }}</div>
+        </div>
+      </div>
+
+      <ion-list lines="none" aria-label="Main menu">
+        @for (item of items(); track item.label) {
+        <ion-menu-toggle [autoHide]="false">
+          @if (item.path) {
+          <ion-item button [detail]="false" [routerLink]="item.path" routerLinkActive="active" routerDirection="root">
+            <ion-icon slot="start" [name]="item.icon" aria-hidden="true"></ion-icon>
+            <ion-label>{{ item.label }}</ion-label>
+          </ion-item>
+          } @else {
+          <ion-item class="soon" [detail]="false" aria-disabled="true">
+            <ion-icon slot="start" [name]="item.icon" aria-hidden="true"></ion-icon>
+            <ion-label>{{ item.label }}</ion-label>
+            <ion-note slot="end">Soon</ion-note>
+          </ion-item>
+          }
+        </ion-menu-toggle>
+        }
+      </ion-list>
+    </ion-content>
+
+    <ion-footer class="menu-footer">
+      <div class="me">
+        <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+        <div class="me-text">
+          <div class="me-name">{{ profile()?.fullName || profile()?.email }}</div>
+          <div class="me-role">{{ roleLabel() }}</div>
+        </div>
+        <ion-button fill="clear" color="medium" (click)="signOut()" aria-label="Sign out">
+          <ion-icon slot="icon-only" name="log-out-outline"></ion-icon>
+        </ion-button>
+      </div>
+    </ion-footer>
+  </ion-menu>
+
+  <ion-router-outlet id="main"></ion-router-outlet>
+</ion-split-pane>

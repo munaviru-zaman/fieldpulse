@@ -1,0 +1,72 @@
+<ion-content class="auth">
+  <main class="auth-card">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-name">FieldPulse</span>
+    </div>
+
+    @if (checkEmail()) {
+    <h1>Check your email</h1>
+    <p class="lead">
+      We sent a confirmation link to <strong>{{ form.controls.email.value }}</strong>. Open it, then sign in.
+    </p>
+    <ion-button expand="block" routerLink="/login">Go to sign in</ion-button>
+    } @else {
+    <h1>Create your company</h1>
+    <p class="lead">You'll be the admin. You can invite managers and field reps next.</p>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <ion-input
+        formControlName="companyName"
+        label="Company name"
+        labelPlacement="floating"
+        fill="outline"
+        autocomplete="organization"
+        errorText="Enter your company name"
+      ></ion-input>
+      <ion-input
+        formControlName="fullName"
+        label="Your name"
+        labelPlacement="floating"
+        fill="outline"
+        autocomplete="name"
+        errorText="Enter your name"
+      ></ion-input>
+      <ion-input
+        formControlName="email"
+        type="email"
+        label="Work email"
+        labelPlacement="floating"
+        fill="outline"
+        autocomplete="email"
+        inputmode="email"
+        errorText="Enter a valid email"
+      ></ion-input>
+      <ion-input
+        formControlName="password"
+        type="password"
+        label="Password"
+        labelPlacement="floating"
+        fill="outline"
+        autocomplete="new-password"
+        helperText="At least 8 characters"
+        errorText="At least 8 characters"
+      >
+        <ion-input-password-toggle slot="end"></ion-input-password-toggle>
+      </ion-input>
+
+      @if (error(); as message) {
+      <ion-text color="danger"><p class="error" role="alert">{{ message }}</p></ion-text>
+      }
+
+      <ion-button type="submit" expand="block" [disabled]="busy()">
+        @if (busy()) {
+        <ion-spinner name="crescent"></ion-spinner>
+        } @else { Create company }
+      </ion-button>
+    </form>
+
+    <p class="switch">Already have an account? <a routerLink="/login">Sign in</a></p>
+    }
+  </main>
+</ion-content>

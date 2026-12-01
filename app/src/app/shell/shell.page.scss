@@ -1,0 +1,108 @@
+ion-menu {
+  --width: 264px;
+}
+
+.menu {
+  --background: var(--fp-sidebar);
+  --padding-top: 20px;
+}
+
+.brand {
+  padding: 4px 20px 20px;
+}
+
+.company {
+  margin-top: 2px;
+  font-size: 0.85rem;
+  color: var(--fp-muted);
+}
+
+ion-list {
+  background: transparent;
+  padding: 0 10px;
+}
+
+ion-item {
+  --background: transparent;
+  --border-radius: 10px;
+  --min-height: 44px;
+  --padding-start: 12px;
+  font-size: 0.95rem;
+  margin-bottom: 2px;
+
+  ion-icon {
+    color: var(--fp-muted);
+    margin-inline-end: 14px;
+    font-size: 20px;
+  }
+
+  &.active {
+    --background: var(--fp-teal-soft);
+    --color: var(--ion-color-primary);
+    font-weight: 600;
+
+    ion-icon {
+      color: var(--ion-color-primary);
+    }
+  }
+
+  &.soon {
+    --color: var(--fp-faint);
+
+    ion-icon {
+      color: var(--fp-faint);
+    }
+
+    ion-note {
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--fp-faint);
+    }
+  }
+}
+
+.menu-footer {
+  background: var(--fp-sidebar);
+  border-top: 1px solid var(--fp-line);
+  box-shadow: none;
+}
+
+.me {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 8px 12px 16px;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--ion-color-primary);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.85rem;
+  flex: none;
+}
+
+.me-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.me-name {
+  font-weight: 600;
+  font-size: 0.9rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.me-role {
+  font-size: 0.8rem;
+  color: var(--fp-muted);
+}

@@ -1,0 +1,58 @@
+.auth {
+  --background: var(--fp-canvas);
+}
+
+.auth-card {
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 48px 24px 32px;
+
+  @media (min-width: 768px) {
+    margin-top: 8vh;
+    padding: 40px 36px;
+    background: var(--ion-background-color, #fff);
+    border: 1px solid var(--fp-line);
+    border-radius: 16px;
+  }
+}
+
+h1 {
+  margin: 28px 0 6px;
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.lead {
+  margin: 0 0 24px;
+  color: var(--fp-muted);
+  line-height: 1.45;
+}
+
+form {
+  display: grid;
+  gap: 14px;
+}
+
+ion-button {
+  margin-top: 6px;
+  --border-radius: 10px;
+  min-height: 48px;
+}
+
+.error {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.switch {
+  margin-top: 24px;
+  text-align: center;
+  color: var(--fp-muted);
+
+  a {
+    color: var(--ion-color-primary);
+    font-weight: 600;
+    text-decoration: none;
+  }
+}

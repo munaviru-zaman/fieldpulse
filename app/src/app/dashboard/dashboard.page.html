@@ -1,0 +1,35 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
+    <ion-title>{{ content().title }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="page">
+  <div class="wrap">
+    <h1 class="greeting">{{ greeting() }}</h1>
+    <p class="sub">{{ profile()?.companyName }}</p>
+
+    <section class="kpis" aria-label="Key numbers">
+      @for (kpi of content().kpis; track kpi.label) {
+      <article class="kpi">
+        <div class="kpi-label">{{ kpi.label }}</div>
+        <div class="kpi-value">—</div>
+        <div class="kpi-hint">{{ kpi.hint }}</div>
+      </article>
+      }
+    </section>
+
+    <section class="next" aria-labelledby="next-title">
+      <h2 id="next-title">What you'll do here</h2>
+      <ol>
+        @for (item of content().next; track item) {
+        <li>{{ item }}</li>
+        }
+      </ol>
+      <p class="note">These screens are being built. Numbers appear as each module goes live.</p>
+    </section>
+  </div>
+</ion-content>

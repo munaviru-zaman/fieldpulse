@@ -1,0 +1,42 @@
+import type { AppRole } from './auth.service';
+
+export interface NavItem {
+  label: string;
+  icon: string;
+  /** Null until the module is built; shown as "Soon". */
+  path: string | null;
+}
+
+const soon = (label: string, icon: string): NavItem => ({ label, icon, path: null });
+
+export const NAV: Record<AppRole, NavItem[]> = {
+  admin: [
+    { label: 'Dashboard', icon: 'grid-outline', path: '/app/admin' },
+    soon('Team', 'people-outline'),
+    soon('Customers', 'storefront-outline'),
+    soon('Products', 'cube-outline'),
+    soon('Visit plans', 'map-outline'),
+    soon('Orders', 'cart-outline'),
+    soon('Collections', 'wallet-outline'),
+    soon('Leads', 'funnel-outline'),
+    soon('Reports', 'bar-chart-outline'),
+    soon('Settings', 'settings-outline'),
+  ],
+  manager: [
+    { label: 'Dashboard', icon: 'grid-outline', path: '/app/manager' },
+    soon('Visit plans', 'map-outline'),
+    soon('Team', 'people-outline'),
+    soon('Customers', 'storefront-outline'),
+    soon('Orders', 'cart-outline'),
+    soon('Collections', 'wallet-outline'),
+    soon('Leads', 'funnel-outline'),
+    soon('Reports', 'bar-chart-outline'),
+  ],
+  rep: [
+    { label: 'Today', icon: 'today-outline', path: '/app/rep' },
+    soon('Customers', 'storefront-outline'),
+    soon('Orders', 'cart-outline'),
+    soon('Collections', 'wallet-outline'),
+    soon('Leads', 'funnel-outline'),
+  ],
+};

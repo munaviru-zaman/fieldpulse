@@ -1,6 +1,6 @@
-# FieldPulse — Plan (v1)
+﻿# FieldPulse â€” Plan (v1)
 
-> Status: **Building v1.** Step 0 done. Step 1 in progress. Add notes inline (e.g. `> NOTE: ...`).
+> Status: **Building v1.** Steps 0-2 done. Next: step 3 (users and invites). Add notes inline (e.g. `> NOTE: ...`).
 
 ## 1. What FieldPulse is
 
@@ -17,23 +17,23 @@ It is based on the "Tenax" workflow diagram, renamed and trimmed into a focused,
 | Manager | Web + mobile | Plan daily visits/routes for their team, view team visits/orders/collections, approve collections for their team |
 | Field rep | Mobile | See today's plan, check in at customers (GPS), log visits, place orders, record collections |
 
-## 2. Diagram → v1 scope
+## 2. Diagram â†’ v1 scope
 
 | Diagram module | v1 | Later (v2+) |
 |---|---|---|
-| Login + role-based dashboard | ✅ Email/password login, dashboard per role | SSO (Google/Microsoft) |
-| Accounts & Contacts | ✅ Customers + contact persons (POC), call/WhatsApp/email **links** (tel:, wa.me, mailto:) | WhatsApp Business API, call logging, IVR |
-| Leads & Opportunities | ✅ Light: manual lead entry, status, notes, convert to customer | Meta/LinkedIn lead ads, WhatsApp bot, IVR capture, Lead 360 timeline, deals pipeline |
-| Activity plan & field ops | ✅ Daily plan per rep, ordered customer list (route), GPS check-in/out, visit notes + photo, visit status | Map route optimisation, live location tracking |
-| Sales team | ✅ Employee profile (photo, phone, email, status) | Continuous live location tracking (battery + privacy + legal review needed) |
-| Order management | ✅ Products, place order with quantities, order status flow | SAP / Tally / Metlone sync |
-| Collection management | ✅ Outstanding bills, record collection (amount, method, optional attachment), approve/reject with reason | Payment links (Razorpay), auto receipts |
-| Reports | ✅ Fixed reports: visits, orders, collections by rep/date + CSV export | Custom report builder (pick fields) |
-| Integrations | ✅ CSV/Excel import for customers, products, outstanding bills | Tally first, then SAP/Metlone |
-| Extras added from the diagram (option A) | ✅ Navigate to customer (Google Maps link), Lead 360 timeline, deal/opportunity step, rep's daily route from check-in points | — |
+| Login + role-based dashboard | âœ… Email/password login, dashboard per role | SSO (Google/Microsoft) |
+| Accounts & Contacts | âœ… Customers + contact persons (POC), call/WhatsApp/email **links** (tel:, wa.me, mailto:) | WhatsApp Business API, call logging, IVR |
+| Leads & Opportunities | âœ… Light: manual lead entry, status, notes, convert to customer | Meta/LinkedIn lead ads, WhatsApp bot, IVR capture, Lead 360 timeline, deals pipeline |
+| Activity plan & field ops | âœ… Daily plan per rep, ordered customer list (route), GPS check-in/out, visit notes + photo, visit status | Map route optimisation, live location tracking |
+| Sales team | âœ… Employee profile (photo, phone, email, status) | Continuous live location tracking (battery + privacy + legal review needed) |
+| Order management | âœ… Products, place order with quantities, order status flow | SAP / Tally / Metlone sync |
+| Collection management | âœ… Outstanding bills, record collection (amount, method, optional attachment), approve/reject with reason | Payment links (Razorpay), auto receipts |
+| Reports | âœ… Fixed reports: visits, orders, collections by rep/date + CSV export | Custom report builder (pick fields) |
+| Integrations | âœ… CSV/Excel import for customers, products, outstanding bills | Tally first, then SAP/Metlone |
+| Extras added from the diagram (option A) | âœ… Navigate to customer (Google Maps link), Lead 360 timeline, deal/opportunity step, rep's daily route from check-in points | â€” |
 
 **Why this scope:** Indian field-sales tools (Lystloc, Erino, 1Channel's comparison) centre on the same loop:
-beat/visit planning → GPS check-in → order booking → collections. That loop is what a distributor pays for.
+beat/visit planning â†’ GPS check-in â†’ order booking â†’ collections. That loop is what a distributor pays for.
 Integrations and ad-lead capture are expensive, so they wait until a paying customer asks for one.
 
 ## 3. "Customisable" in v1 (settings-level)
@@ -63,7 +63,7 @@ so a builder can be added later without a rewrite.
 |---|---|---|---|
 | Web app | Angular (latest stable), standalone components, signals | You know it | Free |
 | Mobile app | Same Angular code wrapped with **Ionic + Capacitor** (Android first) | One codebase; Capacitor gives GPS + camera | Free (Play Store $25 one-time) |
-| Database + login + files | **Supabase** (Postgres, Auth, Storage, RLS) | Relational data fits a CRM; RLS isolates each company's data | Free tier → Pro $25/mo when selling |
+| Database + login + files | **Supabase** (Postgres, Auth, Storage, RLS) | Relational data fits a CRM; RLS isolates each company's data | Free tier â†’ Pro $25/mo when selling |
 | Web hosting | **Cloudflare Pages** | Free and allows commercial use | Free |
 | Email (invites, alerts) | **Resend** | Simple API | Free 3,000/mo (100/day) |
 | Large files (later) | Cloudflare R2 | 10 GB free, free downloads | Free |
@@ -81,15 +81,15 @@ first paying customer. Resend caps at 100 emails/day.
 Every business table has `company_id`, and RLS restricts rows to the user's company (plus role rules).
 
 - `companies` (name, currency, tax_label, timezone, settings JSON)
-- `profiles` (user_id → auth.users, company_id, role, name, phone, photo_url, manager_id, active)
+- `profiles` (user_id â†’ auth.users, company_id, role, name, phone, photo_url, manager_id, active)
 - `customers` (name, category, address, lat, lng, phone, email, custom JSON)
 - `contacts` (customer_id, name, phone, email, designation)
 - `leads` (name, phone, source, status, owner_id, notes, custom JSON, converted_customer_id)
 - `products` (sku, name, unit, price, tax_rate, active)
-- `visit_plans` (rep_id, date, created_by) → `visit_plan_items` (customer_id, sequence)
+- `visit_plans` (rep_id, date, created_by) â†’ `visit_plan_items` (customer_id, sequence)
 - `visits` (plan_item_id?, rep_id, customer_id, check_in_at/lat/lng, check_out_at, outcome, notes, photo_url, custom JSON)
-- `orders` (customer_id, rep_id, visit_id?, status, total) → `order_items` (product_id, qty, price)
-- `bills` (customer_id, bill_no, date, amount, outstanding) — imported via CSV
+- `orders` (customer_id, rep_id, visit_id?, status, total) â†’ `order_items` (product_id, qty, price)
+- `bills` (customer_id, bill_no, date, amount, outstanding) â€” imported via CSV
 - `collections` (bill_id, rep_id, amount, method, attachment_url, status, reviewed_by, review_note)
 - `lookup_values` (company_id, list_name, value, sort): editable statuses/outcomes/methods
 - `custom_field_defs` (company_id, entity, key, label, type, options)
@@ -109,7 +109,7 @@ Every business table has `company_id`, and RLS restricts rows to the user's comp
 0. **Setup**: create the Angular + Ionic/Capacitor project, git repo, CLAUDE.md, `.gitignore` with `.env`. Proof: app runs in browser.
 1. **Supabase project + schema for companies/profiles + RLS** + sign-up that creates a company and its admin. Proof: two test companies can't see each other.
 2. **Login + role-based shell**: routes, guards, dashboard placeholder per role. Proof: screenshots as each role.
-3. **Users & team**: admin invites managers/reps (Resend email), assigns manager. Proof: invite → login works.
+3. **Users & team**: admin invites managers/reps (Resend email), assigns manager. Proof: invite â†’ login works.
 4. **Customers & contacts** + CSV import. Proof: import 50 sample customers; RLS test.
 5. **Products** + CSV import.
 6. **Visit plans**: manager builds a rep's daily plan (ordered customers). Rep sees "Today".
@@ -125,9 +125,9 @@ Every business table has `company_id`, and RLS restricts rows to the user's comp
 
 **Idea:** in v1 every step is manual. In v2, agents do the routine work and people only approve or handle exceptions.
 
-- v1: manager plans → rep visits → rep types notes → rep enters order → rep chases payment → admin checks everything.
-- v2: agent plans → manager approves (one tap) → rep gets a briefing → rep speaks notes → agent suggests order →
-  agent sends reminders and matches payments → admin sees only exceptions.
+- v1: manager plans â†’ rep visits â†’ rep types notes â†’ rep enters order â†’ rep chases payment â†’ admin checks everything.
+- v2: agent plans â†’ manager approves (one tap) â†’ rep gets a briefing â†’ rep speaks notes â†’ agent suggests order â†’
+  agent sends reminders and matches payments â†’ admin sees only exceptions.
 
 ### Agents by module
 
@@ -137,11 +137,11 @@ Every business table has `company_id`, and RLS restricts rows to the user's comp
 | Visits | Pre-visit brief | On check-in: last order, outstanding amount, open issues, what to push today | Read-only |
 | Visits | Voice visit notes | Rep speaks (Hindi/Malayalam/English); agent fills outcome, competitor info, next action | Rep confirms |
 | Orders | Suggested order | Predicts order from purchase history and seasonality | Rep edits quantities |
-| Orders | WhatsApp order intake | Shop sends a message or photo of a handwritten list → draft order | Rep/admin confirms |
+| Orders | WhatsApp order intake | Shop sends a message or photo of a handwritten list â†’ draft order | Rep/admin confirms |
 | Collections | Collections agent | Ranks overdue bills, sends scheduled polite reminders, reads UPI screenshots/receipts and matches them to bills | Admin approves mismatches only |
 | Manager/admin | Anomaly checks | Flags check-in far from the shop, duplicate collections, unusual discounts | Manager decides |
 | Manager/admin | Daily digest | Morning "3 things need you today" | Read-only |
-| Reports | Ask your data | Plain-language questions → read-only queries scoped to the company (RLS) | Read-only |
+| Reports | Ask your data | Plain-language questions â†’ read-only queries scoped to the company (RLS) | Read-only |
 | Leads | Lead qualifier | Takes ad/website/WhatsApp leads, removes duplicates, scores, assigns nearest rep, drafts first reply | Rep sends |
 | Integrations | Tally sync | Nightly import + list of anything that doesn't match | Admin fixes |
 
@@ -191,7 +191,7 @@ Agents become a paid tier: **Basic** (v1 CRM) and **AI** (Basic + agents). This 
 
 - Direction: field-sales CRM first, built on a flexible core (custom fields, editable lists); other industry templates later.
 - Scope: option A = v1 above + 4 diagram extras (navigate, Lead 360 timeline, deal step, daily route).
-- Market: small distributors (5–50 reps), fast setup, low price; collections and WhatsApp are the edge.
+- Market: small distributors (5â€“50 reps), fast setup, low price; collections and WhatsApp are the edge.
 - Defaults taken for open questions 1, 2, 4, 5: save-and-sync offline, India first (INR, GST, Asia/Kolkata),
   Ionic UI on web + mobile, Android only in v1. Questions 3 (pricing) and 6 (legal) stay open.
 
