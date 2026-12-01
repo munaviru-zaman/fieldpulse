@@ -1,7 +1,6 @@
 # FieldPulse — Plan (v1)
 
-> Status: **PLAN ONLY — no code yet.** Add your notes inline (e.g. `> NOTE: ...`), then tell Claude:
-> "address all notes in plan.md, don't implement yet."
+> Status: **Building v1.** Step 0 done. Step 1 in progress. Add notes inline (e.g. `> NOTE: ...`).
 
 ## 1. What FieldPulse is
 
@@ -31,6 +30,7 @@ It is based on the "Tenax" workflow diagram, renamed and trimmed into a focused,
 | Collection management | ✅ Outstanding bills, record collection (amount, method, optional attachment), approve/reject with reason | Payment links (Razorpay), auto receipts |
 | Reports | ✅ Fixed reports: visits, orders, collections by rep/date + CSV export | Custom report builder (pick fields) |
 | Integrations | ✅ CSV/Excel import for customers, products, outstanding bills | Tally first, then SAP/Metlone |
+| Extras added from the diagram (option A) | ✅ Navigate to customer (Google Maps link), Lead 360 timeline, deal/opportunity step, rep's daily route from check-in points | — |
 
 **Why this scope:** Indian field-sales tools (Lystloc, Erino, 1Channel's comparison) centre on the same loop:
 beat/visit planning → GPS check-in → order booking → collections. That loop is what a distributor pays for.
@@ -113,10 +113,10 @@ Every business table has `company_id`, and RLS restricts rows to the user's comp
 4. **Customers & contacts** + CSV import. Proof: import 50 sample customers; RLS test.
 5. **Products** + CSV import.
 6. **Visit plans**: manager builds a rep's daily plan (ordered customers). Rep sees "Today".
-7. **Visits**: GPS check-in/out, notes, outcome, photo (Capacitor Geolocation + Camera). Proof: Android emulator/phone screenshot.
+7. **Visits**: GPS check-in/out, notes, outcome, photo (Capacitor Geolocation + Camera), navigate-to-customer link, rep's daily route from check-in points. Proof: Android emulator/phone screenshot.
 8. **Orders**: rep places order from a visit; admin/manager updates status.
 9. **Bills + collections**: CSV import of outstanding bills; rep records collection; approve/reject flow.
-10. **Leads (light)**: add, status, convert to customer.
+10. **Leads**: add, status, deal/opportunity step (value, stage), Lead 360 timeline, convert to customer.
 11. **Settings/customisation**: modules on/off, lookup lists, custom fields.
 12. **Reports + dashboards**: visits/orders/collections by rep and date, CSV export.
 13. **Security audit + two-company test** (reference Section 3 prompt), then deploy web to Cloudflare Pages and build the Android APK.
@@ -186,6 +186,14 @@ Agents become a paid tier: **Basic** (v1 CRM) and **AI** (Basic + agents). This 
 - Roles: Admin, Manager, Field rep.
 - Folder: `D:\projects\fieldpulse`.
 - v2 adds AI agents (section 8); agents draft, people approve; sold as a paid AI tier.
+
+## 9b. Decisions made (2026-12-01)
+
+- Direction: field-sales CRM first, built on a flexible core (custom fields, editable lists); other industry templates later.
+- Scope: option A = v1 above + 4 diagram extras (navigate, Lead 360 timeline, deal step, daily route).
+- Market: small distributors (5–50 reps), fast setup, low price; collections and WhatsApp are the edge.
+- Defaults taken for open questions 1, 2, 4, 5: save-and-sync offline, India first (INR, GST, Asia/Kolkata),
+  Ionic UI on web + mobile, Android only in v1. Questions 3 (pricing) and 6 (legal) stay open.
 
 ## 10. Open questions (answer before or during the steps above)
 

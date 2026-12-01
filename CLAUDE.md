@@ -14,6 +14,11 @@ Multi-company field-sales CRM. Full plan: plan.md. Build one step of plan.md at 
 - Run: npm start | Build: npm run build | Lint: npm run lint
 - Unit tests: npm run test:unit (Vitest) | E2E: npm run test:e2e (Playwright)
 
+## Database
+- SQL migrations in `supabase/migrations/` (timestamped). Every new table gets RLS + tests in the same migration step.
+- DB/RLS tests: `cd supabase/tests; npm test` (PGlite + a stub of Supabase's auth schema; no Docker needed).
+  `auth-stub.sql` is test-only and must never run on a real project.
+
 ## Working with the user
 - The user drives this session from their phone most of the time. Keep replies short.
 - Send screenshots and diagrams as PNG files (SendUserFile); inline visuals don't show on mobile.
