@@ -1,0 +1,221 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
+    <ion-title>Reports</ion-title>
+  </ion-toolbar>
+  <ion-toolbar>
+    <ion-segment [value]="range()" [scrollable]="true" (ionChange)="setRange($event.detail.value)">
+      <ion-segment-button value="today">Today</ion-segment-button>
+      <ion-segment-button value="yesterday">Yesterday</ion-segment-button>
+      <ion-segment-button value="week">This week</ion-segment-button>
+      <ion-segment-button value="month">This month</ion-segment-button>
+      <ion-segment-button value="last30">30 days</ion-segment-button>
+      <ion-segment-button value="custom">Pick dates</ion-segment-button>
+    </ion-segment>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="page">
+  <div class="wrap">
+    <div class="filters">
+      @if (range() === 'custom') {
+      <ion-input
+        label="From"
+        labelPlacement="stacked"
+        fill="outline"
+        type="date"
+        [max]="todayIso"
+        [ngModel]="from()"
+        (ngModelChange)="setCustom('from', $event)"
+      ></ion-input>
+      <ion-input
+        label="To"
+        labelPlacement="stacked"
+        fill="outline"
+        type="date"
+        [max]="todayIso"
+        [ngModel]="to()"
+        (ngModelChange)="setCustom('to', $event)"
+      ></ion-input>
+      } @if (canPickRep()) {
+      <ion-select
+        class="rep"
+        label="Rep"
+        labelPlacement="stacked"
+        fill="outline"
+        interface="popover"
+        [value]="repId()"
+        (ionChange)="setRep($event.detail.value)"
+      >
+        <ion-select-option value="">Everyone</ion-select-option>
+        @for (m of people(); track m.userId) {
+        <ion-select-option [value]="m.userId">{{ m.fullName || m.email }}</ion-select-option>
+        }
+      </ion-select>
+      }
+    </div>
+
+    <p class="range" aria-live="polite">
+      {{ rangeText() }} @if (loading()) {
+      <ion-spinner name="dots"></ion-spinner>
+      }
+    </p>
+
+    @if (error(); as message) {
+    <div class="empty">
+      <p role="alert">{{ message }}</p>
+      <ion-button fill="outline" (click)="load()">Try again</ion-button>
+    </div>
+    } @else if (report(); as r) {
+    <section class="tiles" aria-label="Totals">
+      <article>
+        <span class="k">Visits</span>
+        <strong class="display">{{ total().visits }}</strong>
+        <span class="s">
+          @if (total().planned) { {{ total().plannedDone }} of {{ total().planned }} planned · } {{ hm(total().minutes)
+          }} in shops
+        </span>
+      </article>
+      @if (settings().modules.orders) {
+      <article>
+        <span class="k">Orders</span>
+        <strong class="display">{{ price(total().orderValue) }}</strong>
+        <span class="s">{{ total().orders }} {{ total().orders === 1 ? 'order' : 'orders' }}</span>
+      </article>
+      } @if (settings().modules.collections) {
+      <article>
+        <span class="k">Collected</span>
+        <strong class="display">{{ price(total().collected) }}</strong>
+        <span class="s">
+          @if (total().pending) { + {{ price(total().pending) }} waiting for approval } @else { Approved }
+        </span>
+      </article>
+      }
+    </section>
+
+    @if (multiDay() && settings().modules.orders) {
+    <section class="card" aria-labelledby="chart-h">
+      <h2 id="chart-h">Order value by day</h2>
+      <div class="chart" role="img" [attr.aria-label]="'Order value by day, highest ' + price(peak())">
+        @for (d of r.byDay; track d.day; let i = $index, last = $last) {
+        <div class="col" [attr.data-tip]="dayLabel(d.day) + ': ' + price(d.orderValue)" tabindex="0">
+          <div class="bar" [class.zero]="!d.orderValue" [style.height.%]="(d.orderValue / peak()) * 100"></div>
+          @if (i % labelEvery() === 0 || last) {
+          <span class="x">{{ shortDay(d.day) }}</span>
+          }
+        </div>
+        }
+      </div>
+      <p class="axis">Highest day {{ price(peak()) }}</p>
+    </section>
+    }
+
+    <section class="card" aria-labelledby="reps-h">
+      <h2 id="reps-h">By rep</h2>
+      @for (l of r.byRep; track l.repId) {
+      <article class="rep-card" [attr.aria-label]="l.repName">
+        <h3>{{ l.repName }}</h3>
+        <dl>
+          <div>
+            <dt>Visits</dt>
+            <dd>
+              {{ l.visits }}@if (l.planned) {
+              <small> / {{ l.planned }} planned</small>
+              }
+            </dd>
+          </div>
+          <div>
+            <dt>Shops</dt>
+            <dd>{{ l.shops }}</dd>
+          </div>
+          <div>
+            <dt>Time in shops</dt>
+            <dd>{{ hm(l.minutes) }}</dd>
+          </div>
+          @if (settings().modules.orders) {
+          <div>
+            <dt>Orders</dt>
+            <dd>{{ price(l.orderValue) }} <small>({{ l.orders }})</small></dd>
+          </div>
+          } @if (settings().modules.collections) {
+          <div>
+            <dt>Collected</dt>
+            <dd>{{ price(l.collected) }}</dd>
+          </div>
+          <div>
+            <dt>Waiting</dt>
+            <dd>{{ price(l.pending) }}</dd>
+          </div>
+          }
+        </dl>
+      </article>
+      } @empty {
+      <p class="muted">No reps to show yet.</p>
+      }
+    </section>
+
+    @if (multiDay()) {
+    <section class="card" aria-labelledby="days-h">
+      <h2 id="days-h">By day</h2>
+      <table aria-labelledby="days-h">
+        <thead>
+          <tr>
+            <th scope="col">Day</th>
+            <th scope="col">Visits</th>
+            @if (settings().modules.orders) {
+            <th scope="col">Orders</th>
+            } @if (settings().modules.collections) {
+            <th scope="col">Collected</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (d of r.byDay; track d.day) {
+          <tr>
+            <th scope="row">{{ dayLabel(d.day) }}</th>
+            <td>{{ d.visits }}</td>
+            @if (settings().modules.orders) {
+            <td>{{ price(d.orderValue) }}</td>
+            } @if (settings().modules.collections) {
+            <td>{{ price(d.collected) }}</td>
+            }
+          </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+    }
+
+    <section class="card" aria-labelledby="exp-h">
+      <h2 id="exp-h">Download for Excel</h2>
+      <div class="exports">
+        <ion-button fill="outline" [disabled]="!!exporting()" (click)="export('reps')">
+          <ion-icon slot="start" name="download-outline"></ion-icon>By rep
+        </ion-button>
+        @if (multiDay()) {
+        <ion-button fill="outline" [disabled]="!!exporting()" (click)="export('days')">
+          <ion-icon slot="start" name="download-outline"></ion-icon>By day
+        </ion-button>
+        }
+        <ion-button fill="outline" [disabled]="!!exporting()" (click)="export('visits')">
+          <ion-icon slot="start" name="download-outline"></ion-icon>All visits
+        </ion-button>
+        @if (settings().modules.orders) {
+        <ion-button fill="outline" [disabled]="!!exporting()" (click)="export('orders')">
+          <ion-icon slot="start" name="download-outline"></ion-icon>All orders
+        </ion-button>
+        } @if (settings().modules.collections) {
+        <ion-button fill="outline" [disabled]="!!exporting()" (click)="export('collections')">
+          <ion-icon slot="start" name="download-outline"></ion-icon>All collections
+        </ion-button>
+        }
+      </div>
+      @if (exportError(); as message) {
+      <p class="error" role="alert">{{ message }}</p>
+      }
+    </section>
+    }
+  </div>
+</ion-content>

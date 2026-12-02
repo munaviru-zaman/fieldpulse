@@ -12,8 +12,6 @@ export interface NavItem {
   module?: ModuleKey;
 }
 
-const soon = (label: string, icon: string): NavItem => ({ label, icon, path: null });
-
 export const NAV: Record<AppRole, NavItem[]> = {
   admin: [
     { label: 'Dashboard', icon: 'grid-outline', path: '/app/admin', tab: true },
@@ -25,7 +23,7 @@ export const NAV: Record<AppRole, NavItem[]> = {
     { label: 'Orders', icon: 'cart-outline', path: '/app/orders', tab: true, module: 'orders' },
     { label: 'Collections', icon: 'wallet-outline', path: '/app/collections', module: 'collections' },
     { label: 'Leads', icon: 'funnel-outline', path: '/app/leads', module: 'leads' },
-    soon('Reports', 'bar-chart-outline'),
+    { label: 'Reports', icon: 'bar-chart-outline', path: '/app/reports' },
     { label: 'Settings', icon: 'settings-outline', path: '/app/settings' },
   ],
   manager: [
@@ -38,7 +36,7 @@ export const NAV: Record<AppRole, NavItem[]> = {
     { label: 'Orders', icon: 'cart-outline', path: '/app/orders', tab: true, module: 'orders' },
     { label: 'Collections', icon: 'wallet-outline', path: '/app/collections', module: 'collections' },
     { label: 'Leads', icon: 'funnel-outline', path: '/app/leads', module: 'leads' },
-    soon('Reports', 'bar-chart-outline'),
+    { label: 'Reports', icon: 'bar-chart-outline', path: '/app/reports' },
   ],
   rep: [
     { label: 'Today', icon: 'today-outline', path: '/app/rep', tab: true },
@@ -48,5 +46,6 @@ export const NAV: Record<AppRole, NavItem[]> = {
     { label: 'Orders', icon: 'cart-outline', path: '/app/orders', tab: true, module: 'orders' },
     { label: 'Collections', icon: 'wallet-outline', path: '/app/collections', module: 'collections' },
     { label: 'Leads', icon: 'funnel-outline', path: '/app/leads', module: 'leads' },
+    { label: 'My numbers', icon: 'bar-chart-outline', path: '/app/reports' },
   ],
 };

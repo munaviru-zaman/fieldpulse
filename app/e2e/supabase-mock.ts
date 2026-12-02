@@ -1367,6 +1367,125 @@ export async function mockSupabase(page: Page): Promise<SupabaseMock> {
       return json(route, 200, c.id);
     }
 
+    // ---- Reports and dashboard numbers (same visibility as the screens; days in the browser's time zone)
+    const seesRep = (repId: string) => !!me && (repId === me.id || canPlanFor(repId));
+    const dayOf = (ts: string) => localDate(new Date(ts));
+    const myVisits = () => visits.filter((v) => v.companyName === me?.companyName && seesRep(v.rep_id));
+    const myOrders = () =>
+      orders.filter((o) => o.companyName === me?.companyName && seesRep(o.rep_id) && o.status !== 'cancelled');
+    const myCollections = () => collections.filter(seesCollection);
+
+    if (url.pathname === '/rest/v1/rpc/report') {
+      if (!me) return json(route, 401, { message: 'JWT required' });
+      const b = req.postDataJSON() as { p_from: string; p_to: string; p_rep: string | null };
+      if (b.p_to < b.p_from) return json(route, 400, { message: 'pick a start date on or before the end date' });
+      const inRange = (d: string) => d >= b.p_from && d <= b.p_to && true;
+      const forRep = (r: string) => !b.p_rep || r === b.p_rep;
+      const v = myVisits().filter((x) => inRange(dayOf(x.check_in_at)) && forRep(x.rep_id));
+      const o = myOrders().filter((x) => inRange(dayOf(x.created_at)) && forRep(x.rep_id));
+      const c = myCollections().filter(
+        (x) => x.status !== 'rejected' && inRange(dayOf(x.created_at)) && forRep(x.rep_id),
+      );
+      const people = [...users.values()].filter(
+        (u) =>
+          u.companyName === me.companyName &&
+          seesRep(u.id) &&
+          forRep(u.id) &&
+          ((u.role === 'rep' && u.active) || v.some((x) => x.rep_id === u.id) || o.some((x) => x.rep_id === u.id)),
+      );
+      const sum = (xs: number[]) => xs.reduce((a, x) => a + x, 0);
+      const byRep = people
+        .map((u) => {
+          const mv = v.filter((x) => x.rep_id === u.id);
+          const planned = plans.filter((p) => p.rep_id === u.id && inRange(p.plan_date));
+          return {
+            rep_id: u.id,
+            rep_name: u.fullName || u.email,
+            planned: sum(planned.map((p) => p.customerIds.length)),
+            planned_done: mv.filter((x) => x.plan_item_id).length,
+            visits: mv.length,
+            shops: new Set(mv.map((x) => x.customer_id)).size,
+            minutes: Math.round(
+              sum(
+                mv
+                  .filter((x) => x.check_out_at)
+                  .map((x) => (Date.parse(x.check_out_at!) - Date.parse(x.check_in_at)) / 60000),
+              ),
+            ),
+            orders: o.filter((x) => x.rep_id === u.id).length,
+            order_value: sum(o.filter((x) => x.rep_id === u.id).map((x) => x.total)),
+            collected: sum(c.filter((x) => x.rep_id === u.id && x.status === 'approved').map((x) => x.amount)),
+            pending: sum(c.filter((x) => x.rep_id === u.id && x.status === 'pending').map((x) => x.amount)),
+          };
+        })
+        .sort((a, z) => a.rep_name.localeCompare(z.rep_name));
+      const byDay: Record<string, unknown>[] = [];
+      for (let d = b.p_from; d <= b.p_to;) {
+        byDay.push({
+          day: d,
+          visits: v.filter((x) => dayOf(x.check_in_at) === d).length,
+          orders: o.filter((x) => dayOf(x.created_at) === d).length,
+          order_value: sum(o.filter((x) => dayOf(x.created_at) === d).map((x) => x.total)),
+          collected: sum(c.filter((x) => dayOf(x.created_at) === d && x.status === 'approved').map((x) => x.amount)),
+        });
+        const next = new Date(`${d}T12:00:00`);
+        next.setDate(next.getDate() + 1);
+        d = localDate(next);
+      }
+      return json(route, 200, { from: b.p_from, to: b.p_to, by_rep: byRep, by_day: byDay });
+    }
+
+    if (url.pathname === '/rest/v1/rpc/dashboard_stats') {
+      if (!me) return json(route, 401, { message: 'JWT required' });
+      const today = localDate();
+      const month = today.slice(0, 8);
+      const o = myOrders();
+      const sum = (xs: number[]) => xs.reduce((a, x) => a + x, 0);
+      const myBills = bills.filter((b) => {
+        const cu = customers.find((x) => x.id === b.customer_id);
+        return b.companyName === me.companyName && !!cu && visible(cu) && b.outstanding > 0;
+      });
+      const myLeads = leads.filter((l) => seesLead(l) && !['won', 'lost'].includes(l.status));
+      return json(route, 200, {
+        today,
+        team_members: [...users.values()].filter(
+          (u) =>
+            u.companyName === me.companyName &&
+            u.active &&
+            u.id !== me.id &&
+            (me.role !== 'rep' || u.id === me.managerId),
+        ).length,
+        customers: customers.filter((x) => visible(x) && x.active).length,
+        products: products.filter((p) => p.active).length,
+        reps_in_field: new Set(
+          myVisits()
+            .filter((x) => !x.check_out_at && dayOf(x.check_in_at) === today)
+            .map((x) => x.rep_id),
+        ).size,
+        visits_today: myVisits().filter((x) => dayOf(x.check_in_at) === today).length,
+        planned_today: sum(
+          plans.filter((p) => p.plan_date === today && seesRep(p.rep_id)).map((p) => p.customerIds.length),
+        ),
+        orders_today: o.filter((x) => dayOf(x.created_at) === today).length,
+        order_value_today: sum(o.filter((x) => dayOf(x.created_at) === today).map((x) => x.total)),
+        orders_month: o.filter((x) => dayOf(x.created_at).startsWith(month)).length,
+        order_value_month: sum(o.filter((x) => dayOf(x.created_at).startsWith(month)).map((x) => x.total)),
+        orders_to_confirm: o.filter((x) => x.status === 'placed').length,
+        collected_today: sum(
+          myCollections()
+            .filter((x) => x.status !== 'rejected' && dayOf(x.created_at) === today)
+            .map((x) => x.amount),
+        ),
+        collections_to_review: myCollections().filter(
+          (x) => x.status === 'pending' && (me.role === 'admin' || x.rep_id !== me.id),
+        ).length,
+        outstanding: sum(myBills.map((b) => b.outstanding)),
+        overdue_bills: myBills.filter((b) => b.due_date && b.due_date < today).length,
+        open_leads: myLeads.length,
+        follow_ups_due: myLeads.filter((l) => l.next_follow_up && l.next_follow_up <= today).length,
+      });
+    }
+
     // ---- Company settings (admin only; the real function also checks every list and field)
     if (url.pathname === '/rest/v1/rpc/save_company_settings') {
       if (!me || me.role !== 'admin') return json(route, 400, { message: 'only admins can change settings' });

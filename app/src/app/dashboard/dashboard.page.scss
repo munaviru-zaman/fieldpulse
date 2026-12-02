@@ -40,6 +40,9 @@ ion-toolbar {
 }
 
 .kpi {
+  display: block;
+  color: var(--fp-ink);
+  text-decoration: none;
   padding: 14px 16px;
   background: var(--ion-background-color, #fff);
   border: 1px solid var(--fp-line);
@@ -56,12 +59,25 @@ ion-toolbar {
   margin: 6px 0 2px;
   font-size: 1.9rem;
   font-weight: 700;
-  color: var(--fp-faint);
+  color: var(--fp-ink);
+  font-variant-numeric: tabular-nums;
 }
 
 .kpi-hint {
   font-size: 0.78rem;
-  color: var(--fp-faint);
+  color: var(--fp-muted);
+}
+
+.kpi:first-child {
+  background: var(--ion-color-primary);
+  border-color: var(--ion-color-primary);
+  color: #fff;
+
+  .kpi-label,
+  .kpi-value,
+  .kpi-hint {
+    color: #fff;
+  }
 }
 
 .next {
@@ -77,10 +93,58 @@ ion-toolbar {
     font-weight: 700;
   }
 
-  ol {
+  ul {
+    list-style: none;
     margin: 0;
-    padding-left: 20px;
-    line-height: 1.9;
+    padding: 0;
+  }
+
+  .tasks li + li,
+  .steps li + li {
+    border-top: 1px solid var(--fp-line);
+  }
+
+  .tasks a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 48px;
+    color: var(--fp-ink);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .steps li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+
+    ion-icon {
+      font-size: 1.3rem;
+      color: var(--fp-faint);
+    }
+
+    &.done {
+      color: var(--fp-muted);
+      text-decoration: line-through;
+
+      ion-icon {
+        color: var(--fp-ok);
+      }
+    }
+
+    a {
+      color: var(--fp-pressed);
+      font-weight: 600;
+    }
+  }
+
+  .more {
+    display: inline-block;
+    margin-top: 10px;
+    color: var(--fp-pressed);
+    font-weight: 600;
   }
 
   .note {
@@ -88,4 +152,24 @@ ion-toolbar {
     font-size: 0.85rem;
     color: var(--fp-muted);
   }
+}
+
+.center {
+  display: grid;
+  place-items: center;
+  padding: 48px;
+}
+
+.empty {
+  padding: 20px;
+  text-align: center;
+  color: var(--fp-muted);
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
 }

@@ -3,7 +3,7 @@
     <ion-buttons slot="start">
       <ion-menu-button></ion-menu-button>
     </ion-buttons>
-    <ion-title>{{ content().title }}</ion-title>
+    <ion-title>Dashboard</ion-title>
   </ion-toolbar>
 </ion-header>
 
@@ -12,24 +12,60 @@
     <h1 class="greeting">{{ greeting() }}</h1>
     <p class="sub">{{ profile()?.companyName }}</p>
 
+    @if (error(); as message) {
+    <div class="empty">
+      <p role="alert">{{ message }}</p>
+      <ion-button fill="outline" (click)="load()">Try again</ion-button>
+    </div>
+    } @else if (!stats()) {
+    <div class="center"><ion-spinner name="crescent"></ion-spinner></div>
+    } @else {
     <section class="kpis" aria-label="Key numbers">
-      @for (kpi of content().kpis; track kpi.label) {
-      <article class="kpi">
+      @for (kpi of kpis(); track kpi.label) {
+      <a class="kpi" [routerLink]="kpi.link">
         <div class="kpi-label">{{ kpi.label }}</div>
-        <div class="kpi-value">—</div>
+        <div class="kpi-value display">{{ kpi.value }}</div>
         <div class="kpi-hint">{{ kpi.hint }}</div>
-      </article>
+      </a>
       }
     </section>
 
-    <section class="next" aria-labelledby="next-title">
-      <h2 id="next-title">What you'll do here</h2>
-      <ol>
-        @for (item of content().next; track item) {
-        <li>{{ item }}</li>
+    @if (setup().length) {
+    <section class="next" aria-labelledby="setup-title">
+      <h2 id="setup-title">Get started</h2>
+      <ul class="steps">
+        @for (step of setup(); track step.text) {
+        <li [class.done]="step.done">
+          <ion-icon [name]="step.done ? 'checkmark-circle' : 'ellipse-outline'" aria-hidden="true"></ion-icon>
+          @if (step.done) {
+          <span>{{ step.text }} <span class="sr">(done)</span></span>
+          } @else {
+          <a [routerLink]="step.link">{{ step.text }}</a>
+          }
+        </li>
         }
-      </ol>
-      <p class="note">These screens are being built. Numbers appear as each module goes live.</p>
+      </ul>
     </section>
+    }
+
+    <section class="next" aria-labelledby="needs-title">
+      <h2 id="needs-title">Needs you</h2>
+      @if (tasks().length) {
+      <ul class="tasks">
+        @for (t of tasks(); track t.text) {
+        <li>
+          <a [routerLink]="t.link">
+            <span>{{ t.text }}</span>
+            <ion-icon name="chevron-forward-outline" aria-hidden="true"></ion-icon>
+          </a>
+        </li>
+        }
+      </ul>
+      } @else {
+      <p class="note">Nothing is waiting on you right now.</p>
+      }
+      <a class="more" routerLink="/app/reports">See reports</a>
+    </section>
+    }
   </div>
 </ion-content>
