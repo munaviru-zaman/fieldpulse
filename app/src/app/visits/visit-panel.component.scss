@@ -6,7 +6,7 @@
 .card {
   background: var(--fp-card);
   border: 1px solid var(--fp-line);
-  border-radius: 14px;
+  border-radius: 16px;
   padding: 14px;
 }
 
@@ -47,7 +47,7 @@
   height: 12px;
   border-radius: 50%;
   background: var(--fp-accent);
-  box-shadow: 0 0 0 4px var(--fp-accent-soft);
+  box-shadow: 0 0 0 4px var(--fp-accent-ring);
 }
 
 .hint {
@@ -77,7 +77,7 @@
   padding: 0;
   background: var(--fp-card);
   border: 1px solid var(--fp-line);
-  border-radius: 14px;
+  border-radius: 16px;
   overflow: hidden;
 
   li {
@@ -130,7 +130,7 @@
   color: var(--fp-muted);
 
   &.far {
-    color: #a33a00;
+    color: var(--fp-warn);
     font-weight: 600;
   }
 }

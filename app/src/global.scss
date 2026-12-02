@@ -34,48 +34,176 @@
 
 /* Light theme only in v1; dark mode can come later with its own token values. */
 
-/* FieldPulse brand tokens: 60% Tahini Cream, 30% Thunder Navy, 10% Tangerine Blitz.
-   Navy carries buttons and text (white on navy is easy to read); tangerine is the accent only,
-   with navy text on it, because white text on #FF6216 is too faint for small type. */
+/* Self-hosted fonts: work offline on the phone and send nothing to Google. */
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/inter/700.css';
+@import '@fontsource/space-grotesk/500.css';
+@import '@fontsource/space-grotesk/600.css';
+@import '@fontsource/space-grotesk/700.css';
+
+/* FieldPulse "Indigo & Marigold" design tokens.
+   White cards on a light mist page, near-black ink. Indigo carries every button and link
+   (white on #4338CA = 7.9:1). Marigold marks the one thing that needs attention now and
+   always has dark ink on it (white on marigold is too faint). All text pairs meet WCAG AA. */
 :root {
   --ion-font-family: 'Inter', 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
+  --fp-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
 
-  --ion-color-primary: #262b45;
-  --ion-color-primary-rgb: 38, 43, 69;
+  --ion-color-primary: #4338ca;
+  --ion-color-primary-rgb: 67, 56, 202;
   --ion-color-primary-contrast: #ffffff;
   --ion-color-primary-contrast-rgb: 255, 255, 255;
-  --ion-color-primary-shade: #21263d;
-  --ion-color-primary-tint: #3c4058;
+  --ion-color-primary-shade: #3730a3;
+  --ion-color-primary-tint: #564ccf;
 
-  --ion-color-secondary: #ff6216;
-  --ion-color-secondary-rgb: 255, 98, 22;
-  --ion-color-secondary-contrast: #262b45;
-  --ion-color-secondary-contrast-rgb: 38, 43, 69;
-  --ion-color-secondary-shade: #e05613;
-  --ion-color-secondary-tint: #ff722d;
+  --ion-color-secondary: #f5a524;
+  --ion-color-secondary-rgb: 245, 165, 36;
+  --ion-color-secondary-contrast: #1e1b4b;
+  --ion-color-secondary-contrast-rgb: 30, 27, 75;
+  --ion-color-secondary-shade: #d89120;
+  --ion-color-secondary-tint: #f6ae3a;
 
-  --ion-text-color: #1f2233;
-  --ion-background-color: #fffdf9;
+  --ion-color-success: #15803d;
+  --ion-color-success-rgb: 21, 128, 61;
+  --ion-color-success-contrast: #ffffff;
+  --ion-color-success-contrast-rgb: 255, 255, 255;
+  --ion-color-success-shade: #166534;
+  --ion-color-success-tint: #2c8d50;
 
-  --fp-canvas: #f3ebdd;
-  --fp-sidebar: #f8f2e8;
-  --fp-line: #e3d8c5;
-  --fp-muted: #625b4f;
-  --fp-faint: #9a9284;
-  --fp-card: #fffdf9;
-  --fp-accent: #ff6216;
-  --fp-accent-soft: #ffe4d4;
+  --ion-color-danger: #b42318;
+  --ion-color-danger-rgb: 180, 35, 24;
+  --ion-color-danger-contrast: #ffffff;
+  --ion-color-danger-contrast-rgb: 255, 255, 255;
+  --ion-color-danger-shade: #9e1f15;
+  --ion-color-danger-tint: #bc392f;
+
+  --ion-color-medium: #5a6273;
+  --ion-color-medium-rgb: 90, 98, 115;
+  --ion-color-medium-contrast: #ffffff;
+  --ion-color-medium-contrast-rgb: 255, 255, 255;
+  --ion-color-medium-shade: #4f5665;
+  --ion-color-medium-tint: #6b7281;
+
+  --ion-color-dark: #0f172a;
+  --ion-color-dark-rgb: 15, 23, 42;
+  --ion-color-dark-contrast: #ffffff;
+  --ion-color-dark-contrast-rgb: 255, 255, 255;
+  --ion-color-dark-shade: #0d1425;
+  --ion-color-dark-tint: #272e3f;
+
+  --ion-text-color: #0f172a;
+  --ion-text-color-rgb: 15, 23, 42;
+  --ion-background-color: #ffffff;
+
+  --fp-canvas: #f4f5f9;
+  --fp-sidebar: #ffffff;
+  --fp-card: #ffffff;
+  --fp-line: #e3e6ee;
+  --fp-ink: #0f172a;
+  --fp-muted: #5a6273;
+  --fp-faint: #8a91a0;
+  --fp-pressed: #3730a3;
+  --fp-tint: #eef0ff;
+  --fp-accent: #f5a524;
+  --fp-accent-ink: #1e1b4b;
+  --fp-accent-ring: rgba(245, 165, 36, 0.35);
+  --fp-neutral-soft: #eef0f4;
+  --fp-ok: #166534;
+  --fp-ok-soft: #dcfce7;
+  --fp-warn: #92400e;
+  --fp-warn-soft: #fef3c7;
+  --fp-warn-line: #fde68a;
+  --fp-bad: #b42318;
+  --fp-bad-soft: #fee4e2;
+  --fp-radius: 16px;
 }
 
-/* Field outlines and focus rings in navy, not Ionic's default green/blue. */
-ion-input,
-ion-textarea,
-ion-select {
+/* Headings and big numbers use the display face. */
+h1,
+h2,
+h3,
+ion-title,
+.display {
+  font-family: var(--fp-display);
+  letter-spacing: -0.02em;
+}
+
+ion-title {
+  font-weight: 700;
+}
+
+/* Calm, flat headers that sit on the page colour. */
+ion-toolbar {
+  --background: var(--fp-canvas);
+  --color: var(--fp-ink);
+  --border-width: 0;
+}
+
+/* 48 px touch targets and rounded buttons everywhere. */
+ion-button {
+  --border-radius: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+ion-button:not(.button-small):not([size='small']) {
+  min-height: 44px;
+}
+
+ion-segment {
+  --background: var(--fp-neutral-soft);
+  border-radius: 12px;
+  padding: 3px;
+}
+
+ion-segment-button {
+  --indicator-color: #ffffff;
+  --indicator-box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+  --color: var(--fp-muted);
+  --color-checked: var(--fp-ink);
+  --border-radius: 9px;
+  --indicator-height: 100%;
+  min-height: 40px;
+  text-transform: none;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+ion-searchbar {
+  --border-radius: 12px !important;
+  --background: #ffffff !important;
+  --box-shadow: inset 0 0 0 1px var(--fp-line) !important;
+}
+
+/* Field outlines and focus rings in indigo, not Ionic's default green/blue.
+   [class] lifts specificity above Ionic's own :host defaults. */
+ion-input[class],
+ion-textarea[class],
+ion-select[class] {
   --highlight-color-focused: var(--ion-color-primary);
   --highlight-color-valid: var(--ion-color-primary);
+  --border-radius: 12px;
 }
 
-/* Shared logo: a navy pulse mark on tangerine + wordmark */
+ion-checkbox,
+ion-radio,
+ion-toggle {
+  --checkbox-background-checked: var(--ion-color-primary);
+  --border-color-checked: var(--ion-color-primary);
+  --color-checked: var(--ion-color-primary);
+}
+
+/* Visible keyboard focus. */
+a:focus-visible,
+button:focus-visible {
+  outline: 3px solid var(--fp-accent);
+  outline-offset: 2px;
+}
+
+/* Shared logo: a white pulse mark on indigo + wordmark */
 .brand {
   display: flex;
   align-items: center;
@@ -87,14 +215,20 @@ ion-select {
   height: 32px;
   border-radius: 9px;
   background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23262b45' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12h4l2.5-6 5 12 2.5-6h4'/%3E%3C/svg%3E")
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12h4l2.5-6 5 12 2.5-6h4'/%3E%3C/svg%3E")
       center / 20px no-repeat,
-    var(--fp-accent);
+    var(--ion-color-primary);
   flex: none;
 }
 
 .brand-name {
-  font-size: 1.15rem;
-  font-weight: 800;
+  font-family: var(--fp-display);
+  font-size: 1.2rem;
+  font-weight: 700;
   letter-spacing: -0.02em;
+}
+
+/* Phones use the bottom tab bar ("More" opens the menu); tablets and desktops show the menu itself. */
+ion-menu-button {
+  display: none;
 }

@@ -12,7 +12,7 @@ import {
   IonToolbar,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { callOutline, navigateOutline } from 'ionicons/icons';
+import { callOutline, checkmark, navigateOutline } from 'ionicons/icons';
 
 import { AuthService } from '../core/auth.service';
 import { directionsUrl } from '../customers/customers.service';
@@ -74,7 +74,7 @@ export class TodayPage {
   });
 
   constructor() {
-    addIcons({ callOutline, navigateOutline });
+    addIcons({ callOutline, navigateOutline, checkmark });
   }
 
   /** Refresh whenever the rep comes back to this screen; the manager may have changed the plan. */
@@ -117,6 +117,20 @@ export class TodayPage {
   }
 
   readonly doneCount = computed(() => (this.plan()?.stops ?? []).filter((s) => this.status(s) === 'done').length);
+
+  readonly progress = computed(() => {
+    const n = this.plan()?.stops.length ?? 0;
+    return n ? Math.round((this.doneCount() / n) * 100) : 0;
+  });
+
+  readonly initials = computed(() =>
+    (this.profile()?.fullName || this.profile()?.email || '?')
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase() ?? '')
+      .join(''),
+  );
 
   upcomingLabel(p: VisitPlan): string {
     return `${dayLabel(p.date)} · ${p.stops.length} ${p.stops.length === 1 ? 'visit' : 'visits'}`;

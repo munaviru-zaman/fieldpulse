@@ -20,7 +20,7 @@ ion-toolbar {
 
 .rows {
   border: 1px solid var(--fp-line);
-  border-radius: 14px;
+  border-radius: 16px;
   overflow: hidden;
   padding: 0;
 }
@@ -48,13 +48,13 @@ ion-item {
 }
 
 .done {
-  background: var(--fp-accent-soft);
+  background: var(--fp-tint);
   color: var(--ion-color-primary);
 }
 
 .none {
-  background: #fdf1dc;
-  color: #8a5a00;
+  background: var(--fp-warn-soft);
+  color: var(--fp-warn);
 }
 
 .center {
@@ -72,6 +72,6 @@ ion-item {
 
 .live {
   background: var(--fp-accent);
-  color: var(--ion-color-primary);
+  color: var(--fp-accent-ink);
   margin-right: 6px;
 }

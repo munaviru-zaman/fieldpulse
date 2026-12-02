@@ -33,7 +33,7 @@ ion-toolbar {
 
 .members {
   border: 1px solid var(--fp-line);
-  border-radius: 14px;
+  border-radius: 16px;
   overflow: hidden;
   padding: 0;
 }
@@ -72,7 +72,7 @@ ion-item {
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: var(--fp-accent-soft);
+  background: var(--fp-tint);
   color: var(--ion-color-primary);
   font-weight: 700;
   font-size: 0.85rem;
@@ -92,28 +92,28 @@ ion-item {
   font-size: 0.72rem;
   font-weight: 600;
   white-space: nowrap;
-  background: #eef0ed;
+  background: var(--fp-neutral-soft);
   color: var(--fp-muted);
 }
 
 .role-admin {
-  background: #1c1f23;
+  background: var(--fp-ink);
   color: #fff;
 }
 
 .role-manager {
-  background: var(--fp-accent-soft);
+  background: var(--fp-tint);
   color: var(--ion-color-primary);
 }
 
 .status-invited {
-  background: #fdf1dc;
-  color: #8a5a00;
+  background: var(--fp-warn-soft);
+  color: var(--fp-warn);
 }
 
 .status-inactive {
-  background: #f1e4e4;
-  color: #8c2f2f;
+  background: var(--fp-bad-soft);
+  color: var(--fp-bad);
 }
 
 .center {

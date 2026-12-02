@@ -9,15 +9,19 @@
 
 <ion-content class="page">
   <div class="wrap">
-    <div>
-      <h1 class="greeting">{{ greeting() }}</h1>
-      <p class="sub">{{ profile()?.companyName }}</p>
-    </div>
+    <header class="hello">
+      <div>
+        <p class="sub">{{ profile()?.companyName }}</p>
+        <h1 class="greeting">{{ greeting() }}</h1>
+      </div>
+      <span class="me" aria-hidden="true">{{ initials() }}</span>
+    </header>
 
     @if (open(); as v) {
     <a class="in-shop" [routerLink]="['/app/customers', v.customerId]">
       <span class="dot" aria-hidden="true"></span>
-      <span><strong>Checked in at {{ v.customerName }}</strong> since {{ clock(v.checkInAt) }}. Tap to check out.</span>
+      <span class="in-text"><strong>Checked in at {{ v.customerName }}</strong> since {{ clock(v.checkInAt) }}</span>
+      <span class="go">Check out</span>
     </a>
     }
 
@@ -30,25 +34,32 @@
       <p>{{ message }}</p>
       <ion-button fill="outline" (click)="load()">Try again</ion-button>
     </div>
+    } @else { @if (plan()?.stops?.length) {
+    <section class="progress" aria-label="Day progress">
+      <p class="big display">{{ doneCount() }} of {{ plan()?.stops?.length }} <span>shops visited</span></p>
+      <div class="bar" aria-hidden="true"><div [style.width.%]="progress()"></div></div>
+      <p class="summary">{{ summary() }}</p>
+    </section>
     } @else {
-    <p class="summary">
-      {{ summary() }} @if (plan()?.stops?.length) {
-      <span class="done-count">· {{ doneCount() }} done</span>
-      }
-    </p>
-
-    @if (plan(); as p) { @if (p.note) {
+    <p class="summary plain">{{ summary() }}</p>
+    } @if (plan(); as p) { @if (p.note) {
     <aside class="note" aria-label="Note from your manager">{{ p.note }}</aside>
     }
     <ol class="route" aria-label="Route">
       @for (s of p.stops; track s.customerId; let i = $index) {
-      <li class="stop" [class.is-done]="status(s) === 'done'">
+      <li class="stop" [class.is-done]="status(s) === 'done'" [class.is-here]="status(s) === 'here'">
         <a class="main" [routerLink]="['/app/customers', s.customerId]">
-          <span class="num" aria-hidden="true">{{ i + 1 }}</span>
+          <span class="num" aria-hidden="true">
+            @if (status(s) === 'done') {
+            <ion-icon name="checkmark" aria-hidden="true"></ion-icon>
+            } @else { {{ i + 1 }} }
+          </span>
           <span class="info">
             <strong>{{ s.name }}</strong>
             @if (status(s); as st) {
-            <em class="state" [class.here]="st === 'here'">{{ st === 'here' ? 'Checked in' : 'Visited' }}</em>
+            <em class="state" [class.here]="st === 'here'"
+              >{{ st === 'here' ? 'Checked in · here now' : 'Visited' }}</em
+            >
             } @if (place(s); as where) {
             <span>{{ where }}</span>
             }

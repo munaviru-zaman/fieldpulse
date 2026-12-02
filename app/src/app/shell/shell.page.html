@@ -1,9 +1,9 @@
-<ion-split-pane contentId="main" when="lg">
+<ion-split-pane contentId="main" when="md">
   <ion-menu contentId="main" type="overlay">
     <ion-content class="menu">
       <div class="brand">
         <span class="brand-mark" aria-hidden="true"></span>
-        <div>
+        <div class="brand-text">
           <div class="brand-name">FieldPulse</div>
           <div class="company">{{ profile()?.companyName }}</div>
         </div>
@@ -13,12 +13,19 @@
         @for (item of items(); track item.label) {
         <ion-menu-toggle [autoHide]="false">
           @if (item.path) {
-          <ion-item button [detail]="false" [routerLink]="item.path" routerLinkActive="active" routerDirection="root">
+          <ion-item
+            button
+            [detail]="false"
+            [routerLink]="item.path"
+            routerLinkActive="active"
+            routerDirection="root"
+            [title]="item.label"
+          >
             <ion-icon slot="start" [name]="item.icon" aria-hidden="true"></ion-icon>
             <ion-label>{{ item.label }}</ion-label>
           </ion-item>
           } @else {
-          <ion-item class="soon" [detail]="false" aria-disabled="true">
+          <ion-item class="soon" [detail]="false" aria-disabled="true" [title]="item.label + ' (coming soon)'">
             <ion-icon slot="start" [name]="item.icon" aria-hidden="true"></ion-icon>
             <ion-label>{{ item.label }}</ion-label>
             <ion-note slot="end">Soon</ion-note>
@@ -43,5 +50,27 @@
     </ion-footer>
   </ion-menu>
 
-  <ion-router-outlet id="main"></ion-router-outlet>
+  <div class="main" id="main">
+    <ion-router-outlet></ion-router-outlet>
+
+    <!-- Phone only: thumb-reach tabs for the three main screens; "More" opens the full menu. -->
+    <nav class="tabbar" aria-label="Tabs">
+      @for (item of tabs(); track item.label) {
+      <a
+        class="tab"
+        [routerLink]="item.path"
+        routerLinkActive="active"
+        #rla="routerLinkActive"
+        [attr.aria-current]="rla.isActive ? 'page' : null"
+      >
+        <span class="pill"><ion-icon [name]="item.icon" aria-hidden="true"></ion-icon></span>
+        {{ item.label }}
+      </a>
+      }
+      <button type="button" class="tab" aria-label="More: open menu" (click)="openMenu()">
+        <span class="pill"><ion-icon name="ellipsis-horizontal" aria-hidden="true"></ion-icon></span>
+        More
+      </button>
+    </nav>
+  </div>
 </ion-split-pane>

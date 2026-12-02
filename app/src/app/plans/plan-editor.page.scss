@@ -33,7 +33,7 @@ ion-toolbar {
   padding: 0;
   background: var(--fp-card);
   border: 1px solid var(--fp-line);
-  border-radius: 14px;
+  border-radius: 16px;
   overflow: hidden;
 }
 
@@ -55,7 +55,7 @@ ion-toolbar {
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: var(--fp-accent-soft);
+  background: var(--fp-tint);
   color: var(--ion-color-primary);
   font-weight: 700;
   font-size: 0.85rem;
@@ -85,7 +85,7 @@ ion-toolbar {
 .card {
   background: var(--fp-card);
   border: 1px solid var(--fp-line);
-  border-radius: 14px;
+  border-radius: 16px;
   padding: 16px;
 }
 

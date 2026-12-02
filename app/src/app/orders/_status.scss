@@ -8,26 +8,26 @@
 }
 
 .s-placed {
-  background: #e8eaf6;
-  color: #262b45;
+  background: var(--fp-tint);
+  color: var(--fp-pressed);
 }
 
 .s-confirmed {
-  background: #262b45;
+  background: var(--ion-color-primary);
   color: #ffffff;
 }
 
 .s-dispatched {
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--fp-warn-soft);
+  color: var(--fp-warn);
 }
 
 .s-delivered {
-  background: #dcfce7;
-  color: #166534;
+  background: var(--fp-ok-soft);
+  color: var(--fp-ok);
 }
 
 .s-cancelled {
-  background: #f1e4e4;
-  color: #8c2f2f;
+  background: var(--fp-bad-soft);
+  color: var(--fp-bad);
 }

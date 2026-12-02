@@ -13,12 +13,14 @@ import {
   IonNote,
   IonRouterOutlet,
   IonSplitPane,
+  MenuController,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
   barChartOutline,
   cartOutline,
   cubeOutline,
+  ellipsisHorizontal,
   funnelOutline,
   gridOutline,
   locationOutline,
@@ -59,12 +61,14 @@ import { NAV } from '../core/nav';
 export class ShellPage {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly menu = inject(MenuController);
 
   readonly profile = this.auth.profile;
   readonly items = computed(() => {
     const role = this.auth.role();
     return role ? NAV[role] : [];
   });
+  readonly tabs = computed(() => this.items().filter((i) => i.tab && i.path));
   readonly roleLabel = computed(() => {
     const role = this.auth.role();
     return role ? ROLE_LABEL[role] : '';
@@ -86,7 +90,12 @@ export class ShellPage {
       todayOutline,
       logOutOutline,
       locationOutline,
+      ellipsisHorizontal,
     });
+  }
+
+  async openMenu(): Promise<void> {
+    await this.menu.open();
   }
 
   async signOut(): Promise<void> {

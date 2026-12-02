@@ -91,7 +91,7 @@ test('a rep checks in, checks out with an outcome and photo, and the manager see
   await expect(page.getByRole('list', { name: 'Recent visits' })).toContainText('Shop closed');
 
   await page.goto('/app/rep');
-  await expect(page.getByText('2 done')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Day progress' })).toContainText('2 of 2');
   await page.getByRole('link', { name: 'See my route for the day' }).click();
   await expect(page).toHaveURL(/\/app\/route$/);
   await expect(page.getByRole('list', { name: 'Visits in order' }).getByRole('listitem')).toHaveText([

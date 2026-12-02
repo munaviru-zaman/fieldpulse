@@ -17,7 +17,7 @@ ion-toolbar {
 .card {
   background: var(--fp-card);
   border: 1px solid var(--fp-line);
-  border-radius: 14px;
+  border-radius: 16px;
   padding: 16px;
 
   h2 {
@@ -84,7 +84,7 @@ ion-toolbar {
   }
 
   .bad strong {
-    color: #8c2f2f;
+    color: var(--fp-bad);
   }
 }
 
@@ -92,7 +92,7 @@ ion-toolbar {
   margin: 0 0 12px;
   padding: 10px 12px;
   list-style: none;
-  background: #fbf3f3;
+  background: var(--fp-bad-soft);
   border-radius: 10px;
   font-size: 0.88rem;
   display: grid;

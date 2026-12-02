@@ -1,5 +1,27 @@
+// Phone (< 768): bottom tabs + "More" opens this menu as an overlay.
+// Tablet (768-1199): the menu is a narrow icon rail.
+// Desktop (>= 1200): the full sidebar.
 ion-menu {
-  --width: 264px;
+  --width: 280px;
+
+  @media (min-width: 768px) {
+    --width: 88px;
+  }
+
+  @media (min-width: 1200px) {
+    --width: 264px;
+  }
+}
+
+ion-split-pane {
+  --border: 1px solid var(--fp-line);
+  --side-min-width: 88px;
+  --side-max-width: 88px;
+
+  @media (min-width: 1200px) {
+    --side-min-width: 264px;
+    --side-max-width: 264px;
+  }
 }
 
 .menu {
@@ -8,7 +30,7 @@ ion-menu {
 }
 
 .brand {
-  padding: 4px 20px 20px;
+  padding: 4px 20px 22px;
 }
 
 .company {
@@ -19,30 +41,34 @@ ion-menu {
 
 ion-list {
   background: transparent;
-  padding: 0 10px;
+  padding: 0 12px;
 }
 
 ion-item {
   --background: transparent;
-  --border-radius: 10px;
-  --min-height: 44px;
+  --background-hover: var(--fp-neutral-soft);
+  --background-hover-opacity: 1;
+  --border-radius: 12px;
+  --min-height: 48px;
   --padding-start: 12px;
+  --color: var(--fp-ink);
   font-size: 0.95rem;
+  font-weight: 500;
   margin-bottom: 2px;
 
   ion-icon {
     color: var(--fp-muted);
     margin-inline-end: 14px;
-    font-size: 20px;
+    font-size: 21px;
   }
 
   &.active {
-    --background: var(--fp-accent-soft);
-    --color: var(--ion-color-primary);
-    font-weight: 600;
+    --background: var(--fp-tint);
+    --color: var(--fp-pressed);
+    font-weight: 700;
 
     ion-icon {
-      color: var(--ion-color-primary);
+      color: var(--fp-pressed);
     }
   }
 
@@ -54,8 +80,8 @@ ion-item {
     }
 
     ion-note {
-      font-size: 0.7rem;
-      font-weight: 600;
+      font-size: 0.68rem;
+      font-weight: 700;
       letter-spacing: 0.04em;
       text-transform: uppercase;
       color: var(--fp-faint);
@@ -79,8 +105,8 @@ ion-item {
 .avatar {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
   background: var(--ion-color-primary);
   color: #fff;
@@ -105,4 +131,114 @@ ion-item {
 .me-role {
   font-size: 0.8rem;
   color: var(--fp-muted);
+}
+
+// Tablet rail: icons only, centred; names stay as tooltips and for screen readers.
+@media (min-width: 768px) and (max-width: 1199.98px) {
+  .brand {
+    justify-content: center;
+    padding: 4px 0 22px;
+  }
+
+  .brand-text,
+  .me-text,
+  ion-note {
+    display: none;
+  }
+
+  ion-list {
+    padding: 0 14px;
+  }
+
+  ion-item {
+    --padding-start: 0;
+    --inner-padding-end: 0;
+
+    ion-icon {
+      margin: 0 auto;
+      font-size: 22px;
+    }
+
+    ion-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+  }
+
+  .me {
+    flex-direction: column;
+    padding: 12px 0;
+    gap: 4px;
+  }
+}
+
+// Main area: pages above, phone tab bar below.
+.main {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--fp-canvas);
+}
+
+ion-router-outlet {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.tabbar {
+  flex: none;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  height: calc(68px + var(--ion-safe-area-bottom, 0px));
+  padding-bottom: var(--ion-safe-area-bottom, 0px);
+  background: #fff;
+  border-top: 1px solid var(--fp-line);
+
+  @media (min-width: 768px) {
+    display: none;
+  }
+}
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 0;
+  background: none;
+  color: var(--fp-muted);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+
+  ion-icon {
+    font-size: 22px;
+  }
+
+  &.active {
+    color: var(--fp-pressed);
+    font-weight: 700;
+
+    .pill {
+      background: var(--fp-tint);
+    }
+  }
+}
+
+.pill {
+  display: grid;
+  place-items: center;
+  padding: 4px 18px;
+  border-radius: 999px;
 }
