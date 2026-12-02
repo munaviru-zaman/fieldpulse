@@ -384,6 +384,22 @@ export interface FakeLeadActivity {
   created_at: string;
 }
 
+export interface FakeSuggestion {
+  id: string;
+  companyName: string;
+  kind: 'visit_followup' | 'beat_plan';
+  rep_id: string;
+  visit_id: string | null;
+  customer_id: string | null;
+  for_date: string | null;
+  payload: Record<string, unknown>;
+  ai_written: boolean;
+  status: 'pending' | 'approved' | 'sent' | 'rejected' | 'expired';
+  note: string | null;
+  created_at: string;
+  decided_at: string | null;
+}
+
 const NEXT: Record<string, string[]> = {
   placed: ['confirmed', 'cancelled'],
   confirmed: ['dispatched', 'cancelled'],
@@ -406,6 +422,7 @@ export interface SupabaseMock {
   collections(): FakeCollection[];
   leads(): FakeLead[];
   leadActivities(): FakeLeadActivity[];
+  suggestions(): FakeSuggestion[];
   /** A company's stored settings (Acme Traders by default). */
   company(name?: string): FakeCompany;
 }
@@ -437,6 +454,12 @@ export async function mockSupabase(page: Page): Promise<SupabaseMock> {
   const collections: FakeCollection[] = [];
   const leads: FakeLead[] = [];
   const leadActivities: FakeLeadActivity[] = [];
+  const suggestions: FakeSuggestion[] = [];
+  const agentSettings: Record<string, { enabled: boolean; options: Record<string, number> }> = {
+    visit_followup: { enabled: true, options: {} },
+    beat_planner: { enabled: true, options: { max_stops: 8, revisit_days: 14 } },
+    ai_wording: { enabled: false, options: { monthly_cap_inr: 500 } },
+  };
   let seq = 100;
   const newId = (prefix: string) => `${prefix}0000000-0000-4000-8000-${String(seq++).padStart(12, '0')}`;
 
@@ -868,6 +891,35 @@ export async function mockSupabase(page: Page): Promise<SupabaseMock> {
         photo_path: body.p_photo_path,
         custom: body.p_custom ?? v.custom ?? {},
       });
+      if (agentSettings['visit_followup']?.enabled) {
+        const c = customers.find((x) => x.id === v.customer_id);
+        const contact = contacts.find((k) => k.customer_id === v.customer_id);
+        const o = orders.find((x) => x.visit_id === v.id && x.status !== 'cancelled');
+        const rupee = (n: number) => `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+        let message = `Hello ${contact ? `${contact.name} ji` : (c?.name ?? '')}, thank you for your time today.`;
+        if (o) message += ` We have noted your order #${o.order_no} for ${rupee(o.total)} and will arrange delivery.`;
+        message += `\n– ${me?.fullName.split(' ')[0] ?? ''}, ${me?.companyName ?? ''}`;
+        suggestions.push({
+          id: newId('9'),
+          companyName: v.companyName,
+          kind: 'visit_followup',
+          rep_id: v.rep_id,
+          visit_id: v.id,
+          customer_id: v.customer_id,
+          for_date: null,
+          payload: {
+            summary: `Visited ${c?.name ?? ''}. Outcome: ${body.p_outcome}.${o ? ` Order #${o.order_no} for ${rupee(o.total)}.` : ''}`,
+            message,
+            customer_name: c?.name ?? '',
+            phone: c?.phone ?? null,
+          },
+          ai_written: false,
+          status: 'pending',
+          note: null,
+          created_at: new Date().toISOString(),
+          decided_at: null,
+        });
+      }
       return route.fulfill({ status: 204, headers: CORS });
     }
 
@@ -1486,6 +1538,156 @@ export async function mockSupabase(page: Page): Promise<SupabaseMock> {
       });
     }
 
+    // ---- Assistants (suggestions visible to the rep, their manager and admins)
+    const seesSuggestion = (x: FakeSuggestion) => !!me && x.companyName === me.companyName && seesRep(x.rep_id);
+    if (url.pathname === '/rest/v1/agent_suggestions') {
+      if (!me) return json(route, 401, { message: 'JWT required' });
+      let rows = suggestions.filter(seesSuggestion);
+      const kind = url.searchParams.get('kind')?.replace('eq.', '');
+      if (kind) rows = rows.filter((x) => x.kind === kind);
+      const st = url.searchParams.get('status')?.replace('eq.', '');
+      if (st) rows = rows.filter((x) => x.status === st);
+      const visitIn = /^in\.\((.*)\)$/.exec(url.searchParams.get('visit_id') ?? '');
+      if (visitIn) {
+        const wanted = (visitIn[1] ?? '').split(',').map((x) => x.replace(/"/g, ''));
+        rows = rows.filter((x) => x.visit_id && wanted.includes(x.visit_id));
+      }
+      rows = [...rows].sort((a, b) => b.created_at.localeCompare(a.created_at));
+      return reply(
+        rows.map(({ companyName, ...x }) => {
+          void companyName;
+          return { ...x, rep: { full_name: byId(x.rep_id)?.fullName ?? '' } };
+        }),
+      );
+    }
+
+    if (url.pathname === '/rest/v1/rpc/decide_followup') {
+      const b = req.postDataJSON() as { p_suggestion: string; p_decision: string; p_message: string | null };
+      const x = suggestions.find((y) => y.id === b.p_suggestion && y.kind === 'visit_followup');
+      if (!me || !x || x.rep_id !== me.id) return json(route, 400, { message: 'follow-up not found' });
+      if (x.status !== 'pending') return json(route, 400, { message: `this follow-up was already ${x.status}` });
+      if (b.p_decision === 'sent' && !b.p_message?.trim())
+        return json(route, 400, { message: 'the message must be 1 to 1500 characters' });
+      Object.assign(x, {
+        status: b.p_decision,
+        decided_at: new Date().toISOString(),
+        payload: b.p_decision === 'sent' ? { ...x.payload, sent_message: b.p_message?.trim() } : x.payload,
+      });
+      return route.fulfill({ status: 204, headers: CORS });
+    }
+
+    if (url.pathname === '/functions/v1/ai-wording') {
+      return json(route, 200, { done: false, reason: 'AI wording is off' });
+    }
+
+    if (url.pathname === '/rest/v1/rpc/run_beat_planner') {
+      if (!me || !['admin', 'manager'].includes(me.role))
+        return json(route, 400, { message: 'only admins and managers can plan visits' });
+      const b = req.postDataJSON() as { p_date: string };
+      let created = 0;
+      const reps = [...users.values()].filter(
+        (u) => u.companyName === me.companyName && u.role === 'rep' && u.active && canPlanFor(u.id),
+      );
+      for (const r of reps) {
+        const stops = customers
+          .filter((c) => c.companyName === me.companyName && c.active && c.assigned_to === r.id)
+          .map((c) => {
+            const due = bills
+              .filter((x) => x.customer_id === c.id && x.outstanding > 0)
+              .reduce((a, x) => a + x.outstanding, 0);
+            return {
+              customer_id: c.id,
+              name: c.name,
+              lat: c.lat,
+              lng: c.lng,
+              score: due ? 50 : 30,
+              reasons: due ? [`₹${due.toLocaleString('en-IN')} due`] : ['Never visited'],
+            };
+          })
+          .sort((a, z) => z.score - a.score);
+        const existing = suggestions.findIndex(
+          (x) => x.kind === 'beat_plan' && x.status === 'pending' && x.rep_id === r.id && x.for_date === b.p_date,
+        );
+        if (existing >= 0) suggestions.splice(existing, 1);
+        if (!stops.length) continue;
+        suggestions.push({
+          id: newId('9'),
+          companyName: me.companyName,
+          kind: 'beat_plan',
+          rep_id: r.id,
+          visit_id: null,
+          customer_id: null,
+          for_date: b.p_date,
+          payload: { stops, replaces_plan: plans.some((p) => p.rep_id === r.id && p.plan_date === b.p_date) },
+          ai_written: false,
+          status: 'pending',
+          note: null,
+          created_at: new Date().toISOString(),
+          decided_at: null,
+        });
+        created++;
+      }
+      return json(route, 200, { created, reps: reps.length });
+    }
+
+    if (url.pathname === '/rest/v1/rpc/decide_plan') {
+      const b = req.postDataJSON() as {
+        p_suggestion: string;
+        p_approve: boolean;
+        p_customers: string[] | null;
+        p_note: string | null;
+      };
+      const x = suggestions.find((y) => y.id === b.p_suggestion && y.kind === 'beat_plan');
+      if (!me || !x || !canPlanFor(x.rep_id) || x.rep_id === me.id)
+        return json(route, 400, { message: 'plan not found' });
+      if (x.status !== 'pending') return json(route, 400, { message: `this plan was already ${x.status}` });
+      let idsOut: string[] = [];
+      if (b.p_approve) {
+        idsOut = b.p_customers ?? (x.payload['stops'] as { customer_id: string }[]).map((st) => st.customer_id);
+        if (!idsOut.length) return json(route, 400, { message: 'keep at least one shop in the plan' });
+        const old = plans.findIndex((p) => p.rep_id === x.rep_id && p.plan_date === x.for_date);
+        if (old >= 0) plans.splice(old, 1);
+        plans.push({
+          id: newId('p'),
+          companyName: x.companyName,
+          rep_id: x.rep_id,
+          plan_date: x.for_date ?? '',
+          note: b.p_note ?? 'Planned by the visit planner',
+          customerIds: idsOut,
+        });
+      }
+      Object.assign(x, {
+        status: b.p_approve ? 'approved' : 'rejected',
+        decided_at: new Date().toISOString(),
+        note: b.p_note,
+        payload: b.p_approve ? { ...x.payload, approved_customers: idsOut } : x.payload,
+      });
+      return route.fulfill({ status: 204, headers: CORS });
+    }
+
+    if (url.pathname === '/rest/v1/rpc/agent_overview') {
+      if (!me) return json(route, 401, { message: 'JWT required' });
+      return json(route, 200, {
+        visit_followup: agentSettings['visit_followup'],
+        beat_planner: agentSettings['beat_planner'],
+        ai_wording: { ...agentSettings['ai_wording'], spent_this_month: 0 },
+      });
+    }
+
+    if (url.pathname === '/rest/v1/rpc/save_agent_setting') {
+      if (!me || me.role !== 'admin') return json(route, 400, { message: 'only admins can change assistant settings' });
+      const b = req.postDataJSON() as { p_agent: string; p_enabled: boolean; p_options: Record<string, number> };
+      agentSettings[b.p_agent] = {
+        enabled: b.p_enabled,
+        options: { ...agentSettings[b.p_agent]?.options, ...b.p_options },
+      };
+      return json(route, 200, agentSettings[b.p_agent]);
+    }
+
+    if (url.pathname === '/rest/v1/agent_runs' || url.pathname === '/rest/v1/audit_log') {
+      return reply([]);
+    }
+
     // ---- Company settings (admin only; the real function also checks every list and field)
     if (url.pathname === '/rest/v1/rpc/save_company_settings') {
       if (!me || me.role !== 'admin') return json(route, 400, { message: 'only admins can change settings' });
@@ -1548,5 +1750,6 @@ export async function mockSupabase(page: Page): Promise<SupabaseMock> {
     leads: () => leads,
     leadActivities: () => leadActivities,
     company: (name = 'Acme Traders') => companyOf(name),
+    suggestions: () => suggestions,
   };
 }

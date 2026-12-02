@@ -1,4 +1,7 @@
 <section class="card visit" aria-label="Visit">
+  @if (myDraft(); as f) {
+    <app-followup-card [f]="f" (done)="onFollowupDone($event)" aria-label="Follow-up message"></app-followup-card>
+  }
   @if (loading() && !open() && !history().length) {
     <div class="center"><ion-spinner name="crescent"></ion-spinner></div>
   } @else if (openHere(); as v) {
@@ -66,6 +69,12 @@
             }
             @if (v.notes) {
               <p>{{ v.notes }}</p>
+            }
+            @if (followups()[v.id]; as f) {
+              @if (showRep()) {
+                <p class="fsum">{{ f.summary }}</p>
+              }
+              <span class="fstat f-{{ f.status }}">{{ followupLabel(f) }}</span>
             }
             <app-custom-values [fields]="customFields()" [values]="v.custom"></app-custom-values>
             @if (distance(v); as d) {

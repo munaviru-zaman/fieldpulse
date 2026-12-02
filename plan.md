@@ -1,6 +1,6 @@
 # FieldPulse â€” Plan (v1)
 
-> Status: **Building v1 + agent layer.** Steps 0-12 done; step 13 audit done (docs/security-audit.md), deploy and APK wait on accounts/tools (docs/supabase-setup.md, docs/android-build.md). Next: steps 14-17 (agents). Add notes inline (e.g. `> NOTE: ...`).
+> Status: **v1 + agent layer built.** Steps 0-12 and 14-17 done and proven with the fake backend (DB 104, unit 79, browser 47 tests). Step 13 audit done; deploy and APK wait on the owner's accounts/tools (docs/supabase-setup.md, docs/android-build.md, docs/agents-setup.md). Not yet run against a live Supabase project or a real phone. Add notes inline (e.g. `> NOTE: ...`).
 
 ## 1. What FieldPulse is
 

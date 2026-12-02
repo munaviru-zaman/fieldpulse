@@ -119,6 +119,10 @@ describe('dashboard', () => {
       '1 lead needs a follow-up',
     ]);
     expect(tasksFor('manager', STATS).at(-1)?.text).toBe("Plan today's visits for your reps");
+    expect(tasksFor('manager', STATS, 2)[0]).toEqual({
+      text: 'Approve 2 suggested visit plans',
+      link: '/app/assistant',
+    });
     expect(tasksFor('admin', { ...STATS, collectionsToReview: 0, ordersToConfirm: 0, followUpsDue: 0 })).toEqual([]);
   });
 

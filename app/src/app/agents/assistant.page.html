@@ -1,0 +1,232 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
+    <ion-title>Assistant</ion-title>
+  </ion-toolbar>
+  <ion-toolbar>
+    <ion-segment [value]="view()" [scrollable]="true" (ionChange)="setView($event.detail.value)">
+      <ion-segment-button value="plans">Plans</ion-segment-button>
+      <ion-segment-button value="followups">Follow-ups</ion-segment-button>
+      <ion-segment-button value="activity">Activity</ion-segment-button>
+      @if (isAdmin()) {
+      <ion-segment-button value="setup">Setup</ion-segment-button>
+      }
+    </ion-segment>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="page">
+  <div class="wrap">
+    @if (error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+    } @if (loading()) {
+    <div class="center"><ion-spinner name="crescent"></ion-spinner></div>
+    } @switch (view()) { @case ('plans') {
+    <section class="intro">
+      <p>
+        Every evening the planner suggests tomorrow's shops for each rep, with the reason for each. Nothing changes
+        until you approve.
+      </p>
+      <ion-button fill="outline" [disabled]="busy() === 'run'" (click)="suggest()">
+        <ion-icon slot="start" name="sparkles-outline"></ion-icon>
+        Suggest plans for tomorrow
+      </ion-button>
+    </section>
+
+    @for (p of pending(); track p.id) {
+    <article class="card plan" [attr.aria-label]="'Suggested plan for ' + p.repName">
+      <header>
+        <div>
+          <h2>{{ p.repName }}</h2>
+          <span class="sub">{{ dayText(p.forDate) }} · {{ stopsOf(p).length }} shops</span>
+        </div>
+      </header>
+      @if (p.replacesPlan) {
+      <p class="warn">{{ p.repName }} already has a plan for this day. Approving replaces it.</p>
+      }
+      <ol class="stops" aria-label="Shops">
+        @for (s of stopsOf(p); track s.customerId; let i = $index, first = $first, last = $last) {
+        <li>
+          <span class="n">{{ i + 1 }}</span>
+          <div class="info">
+            <strong>{{ s.name }}</strong>
+            @for (r of s.reasons; track r) {
+            <span class="why">{{ r }}</span>
+            }
+          </div>
+          <div class="tools">
+            <ion-button
+              fill="clear"
+              size="small"
+              [disabled]="first"
+              (click)="move(p, i, -1)"
+              [attr.aria-label]="'Move ' + s.name + ' up'"
+            >
+              <ion-icon slot="icon-only" name="arrow-up-outline"></ion-icon>
+            </ion-button>
+            <ion-button
+              fill="clear"
+              size="small"
+              [disabled]="last"
+              (click)="move(p, i, 1)"
+              [attr.aria-label]="'Move ' + s.name + ' down'"
+            >
+              <ion-icon slot="icon-only" name="arrow-down-outline"></ion-icon>
+            </ion-button>
+            <ion-button
+              fill="clear"
+              size="small"
+              color="danger"
+              (click)="remove(p, i)"
+              [attr.aria-label]="'Remove ' + s.name"
+            >
+              <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+            </ion-button>
+          </div>
+        </li>
+        }
+      </ol>
+      <footer>
+        <ion-button fill="clear" color="danger" [disabled]="busy() === p.id" (click)="reject(p)">Reject</ion-button>
+        <ion-button [disabled]="busy() === p.id || !stopsOf(p).length" (click)="approve(p)">
+          Approve {{ stopsOf(p).length }} {{ stopsOf(p).length === 1 ? 'shop' : 'shops' }}
+        </ion-button>
+      </footer>
+    </article>
+    } @empty { @if (!loading()) {
+    <p class="empty">No plans waiting for you.</p>
+    } } @if (decided().length) {
+    <h3>Recently</h3>
+    <ul class="rows" aria-label="Decided plans">
+      @for (p of decided(); track p.id) {
+      <li>
+        <span>{{ p.repName }} · {{ dayText(p.forDate) }}</span>
+        <span class="chip p-{{ p.status }}">{{ statusText(p) }}</span>
+      </li>
+      }
+    </ul>
+    } } @case ('followups') {
+    <ul class="rows tall" aria-label="Follow-ups">
+      @for (f of followups(); track f.id) {
+      <li>
+        <div class="info">
+          <strong>{{ f.customerName }}</strong>
+          <span class="sub">{{ f.repName }} · {{ when(f.createdAt) }}</span>
+          <p>{{ f.summary }}</p>
+          @if (f.sentMessage) {
+          <p class="sent">“{{ f.sentMessage }}”</p>
+          }
+        </div>
+        <span class="chip f-{{ f.status }}">{{ followupText(f) }}</span>
+      </li>
+      } @empty { @if (!loading()) {
+      <li class="empty">No visit follow-ups yet. They appear when reps check out.</li>
+      } }
+    </ul>
+    } @case ('activity') {
+    <h3>What the assistants did</h3>
+    <ul class="rows" aria-label="Assistant runs">
+      @for (r of runs(); track r.id) {
+      <li>
+        <div class="info">
+          <strong>{{ agentName[r.agent] ?? r.agent }}</strong>
+          <span class="sub"
+            >{{ when(r.startedAt) }} · {{ r.trigger === 'schedule' ? 'nightly' : r.trigger === 'manual' ? 'on request' :
+            'automatic' }}</span
+          >
+          @if (r.summary) {
+          <span class="why">{{ r.summary }}</span>
+          }
+        </div>
+        <span class="chip r-{{ r.status }}">{{ r.costInr ? rupees(r.costInr) : r.status }}</span>
+      </li>
+      } @empty { @if (!loading()) {
+      <li class="empty">Nothing yet.</li>
+      } }
+    </ul>
+    @if (isAdmin()) {
+    <h3>Audit log</h3>
+    <ul class="rows" aria-label="Audit log">
+      @for (a of audit(); track a.id) {
+      <li>
+        <span>
+          <strong>{{ a.actorKind === 'agent' ? 'Assistant' : (a.actorName ?? 'Someone') }}</strong>
+          {{ actionText(a) }}
+        </span>
+        <span class="sub">{{ when(a.at) }}</span>
+      </li>
+      }
+    </ul>
+    } } @case ('setup') { @if (overview(); as o) {
+    <section class="card setup" aria-label="Assistant settings">
+      <ion-toggle
+        justify="space-between"
+        [checked]="o.visit_followup.enabled"
+        (ionChange)="toggle('visit_followup', $event.detail.checked)"
+      >
+        <span class="t">Visit follow-up drafts</span>
+        <span class="s">After each visit, draft a summary and a WhatsApp message the rep can send.</span>
+      </ion-toggle>
+      <ion-toggle
+        justify="space-between"
+        [checked]="o.beat_planner.enabled"
+        (ionChange)="toggle('beat_planner', $event.detail.checked)"
+      >
+        <span class="t">Visit planner</span>
+        <span class="s">Every evening, suggest tomorrow's shops for each rep. Managers approve.</span>
+      </ion-toggle>
+      @if (o.beat_planner.enabled) {
+      <div class="two">
+        <ion-input
+          label="Shops per day"
+          labelPlacement="stacked"
+          fill="outline"
+          type="number"
+          [min]="1"
+          [max]="30"
+          [value]="o.beat_planner.options.max_stops"
+          (ionChange)="setOption('beat_planner', 'max_stops', $event.detail.value)"
+        ></ion-input>
+        <ion-input
+          label="Revisit after (days)"
+          labelPlacement="stacked"
+          fill="outline"
+          type="number"
+          [min]="2"
+          [max]="90"
+          [value]="o.beat_planner.options.revisit_days"
+          (ionChange)="setOption('beat_planner', 'revisit_days', $event.detail.value)"
+        ></ion-input>
+      </div>
+      }
+      <ion-toggle
+        justify="space-between"
+        [checked]="o.ai_wording.enabled"
+        (ionChange)="toggle('ai_wording', $event.detail.checked)"
+      >
+        <span class="t">AI wording</span>
+        <span class="s">Rewrite follow-up drafts in natural language with Claude. Facts and amounts never change.</span>
+      </ion-toggle>
+      @if (o.ai_wording.enabled) {
+      <div class="two">
+        <ion-input
+          label="Monthly limit (₹)"
+          labelPlacement="stacked"
+          fill="outline"
+          type="number"
+          [min]="0"
+          [value]="o.ai_wording.options.monthly_cap_inr"
+          (ionChange)="setOption('ai_wording', 'monthly_cap_inr', $event.detail.value)"
+        ></ion-input>
+        <p class="spent">Used this month: <strong>{{ rupees(o.ai_wording.spent_this_month) }}</strong></p>
+      </div>
+      }
+      <p class="note">
+        Assistants only draft. Nothing is sent to a shop and no plan changes until a person approves it.
+      </p>
+    </section>
+    } } }
+  </div>
+</ion-content>

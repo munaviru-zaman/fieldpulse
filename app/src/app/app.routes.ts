@@ -82,6 +82,11 @@ export const routes: Routes = [
         loadComponent: () => import('./leads/lead-detail.page').then((m) => m.LeadDetailPage),
       },
       {
+        path: 'assistant',
+        canActivate: [roleGuard('admin', 'manager')],
+        loadComponent: () => import('./agents/assistant.page').then((m) => m.AssistantPage),
+      },
+      {
         path: 'reports',
         loadComponent: () => import('./reports/reports.page').then((m) => m.ReportsPage),
       },

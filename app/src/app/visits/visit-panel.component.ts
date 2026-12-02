@@ -18,6 +18,10 @@ import {
 import { addIcons } from 'ionicons';
 import { cameraOutline, cartOutline, closeOutline, locationOutline, logInOutline, logOutOutline } from 'ionicons/icons';
 
+import type { Followup } from '../agents/agents.service';
+import { AgentsService } from '../agents/agents.service';
+import { FollowupCardComponent } from '../agents/followup-card.component';
+import { AuthService } from '../core/auth.service';
 import { CustomFieldsComponent, CustomValuesComponent } from '../core/custom-fields.component';
 import type { CustomValues } from '../core/settings';
 import { cleanCustom, customProblem } from '../core/settings';
@@ -35,6 +39,7 @@ import { clockTime, duration, shrinkPhoto, VisitsService } from './visits.servic
   styleUrls: ['visit-panel.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    FollowupCardComponent,
     CustomFieldsComponent,
     CustomValuesComponent,
     FormsModule,
@@ -54,6 +59,8 @@ import { clockTime, duration, shrinkPhoto, VisitsService } from './visits.servic
 export class VisitPanelComponent implements OnInit {
   private readonly visits = inject(VisitsService);
   private readonly toasts = inject(ToastController);
+  private readonly agents = inject(AgentsService);
+  private readonly auth = inject(AuthService);
 
   readonly customer = input.required<Customer>();
   /** Managers and admins see who made each visit. */
@@ -62,6 +69,16 @@ export class VisitPanelComponent implements OnInit {
   readonly open = signal<Visit | null>(null);
   readonly history = signal<Visit[]>([]);
   readonly photos = signal<Record<string, string>>({});
+  /** Follow-up drafts by visit id (summary for managers, WhatsApp draft for the rep). */
+  readonly followups = signal<Record<string, Followup>>({});
+  /** My newest visit here whose follow-up message is still waiting for me. */
+  readonly myDraft = computed(() => {
+    const me = this.auth.profile()?.userId;
+    const latest = this.history().find((v) => v.repId === me);
+    const f = latest ? this.followups()[latest.id] : undefined;
+    return f && f.status === 'pending' ? f : null;
+  });
+  private polished = new Set<string>();
   readonly loading = signal(true);
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
@@ -106,11 +123,33 @@ export class VisitPanelComponent implements OnInit {
       this.open.set(open);
       this.history.set(history.filter((v) => v.checkOutAt));
       void this.loadPhotos();
+      void this.loadFollowups();
     } catch (e) {
       this.error.set(e instanceof Error ? e.message : 'Could not load visits.');
     } finally {
       this.loading.set(false);
     }
+  }
+
+  private async loadFollowups(): Promise<void> {
+    this.followups.set(await this.agents.followupsForVisits(this.history().map((v) => v.id)));
+    // Ask the server to reword the rep's new draft once; it does nothing when AI wording is off.
+    const draft = this.myDraft();
+    if (draft && !draft.aiWritten && !this.polished.has(draft.id)) {
+      this.polished.add(draft.id);
+      if (await this.agents.polish(draft.id)) {
+        this.followups.set(await this.agents.followupsForVisits(this.history().map((v) => v.id)));
+      }
+    }
+  }
+
+  async onFollowupDone(decision: 'sent' | 'rejected'): Promise<void> {
+    await this.toast(decision === 'sent' ? 'Follow-up recorded as sent.' : 'Follow-up skipped.');
+    await this.loadFollowups();
+  }
+
+  followupLabel(f: Followup): string {
+    return f.status === 'sent' ? 'Message sent' : f.status === 'rejected' ? 'No message' : 'Message not sent yet';
   }
 
   private async loadPhotos(): Promise<void> {

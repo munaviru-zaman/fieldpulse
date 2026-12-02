@@ -31,6 +31,7 @@ import {
   storefrontOutline,
   todayOutline,
   walletOutline,
+  sparklesOutline,
 } from 'ionicons/icons';
 
 import { AuthService, ROLE_LABEL } from '../core/auth.service';
@@ -78,6 +79,7 @@ export class ShellPage {
 
   constructor() {
     addIcons({
+      sparklesOutline,
       gridOutline,
       peopleOutline,
       storefrontOutline,

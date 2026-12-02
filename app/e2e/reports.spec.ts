@@ -1,7 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
-
 import { shot, signIn } from './helpers';
 import type { SupabaseMock } from './supabase-mock';
 import { CUSTOMERS, mockSupabase, USERS } from './supabase-mock';

@@ -211,3 +211,31 @@
   place-items: center;
   padding: 12px;
 }
+
+app-followup-card {
+  margin-bottom: 12px;
+}
+
+.fsum {
+  margin: 4px 0 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--fp-neutral-soft);
+  font-size: 0.86rem;
+}
+
+.fstat {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--fp-muted);
+
+  &.f-sent {
+    color: var(--fp-ok);
+  }
+
+  &.f-pending {
+    color: var(--fp-warn);
+  }
+}

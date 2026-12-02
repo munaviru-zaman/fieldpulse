@@ -15,6 +15,7 @@ export interface NavItem {
 export const NAV: Record<AppRole, NavItem[]> = {
   admin: [
     { label: 'Dashboard', icon: 'grid-outline', path: '/app/admin', tab: true },
+    { label: 'Assistant', icon: 'sparkles-outline', path: '/app/assistant' },
     { label: 'Team', icon: 'people-outline', path: '/app/team' },
     { label: 'Customers', icon: 'storefront-outline', path: '/app/customers', tab: true },
     { label: 'Products', icon: 'cube-outline', path: '/app/products' },
@@ -28,6 +29,7 @@ export const NAV: Record<AppRole, NavItem[]> = {
   ],
   manager: [
     { label: 'Dashboard', icon: 'grid-outline', path: '/app/manager', tab: true },
+    { label: 'Assistant', icon: 'sparkles-outline', path: '/app/assistant' },
     { label: 'Visit plans', icon: 'map-outline', path: '/app/plans', tab: true },
     { label: 'Visits', icon: 'location-outline', path: '/app/visits' },
     { label: 'Team', icon: 'people-outline', path: '/app/team' },

@@ -14,6 +14,7 @@ import {
 import { addIcons } from 'ionicons';
 import { checkmarkCircle, chevronForwardOutline, ellipseOutline } from 'ionicons/icons';
 
+import { AgentsService } from '../agents/agents.service';
 import type { AppRole } from '../core/auth.service';
 import { AuthService } from '../core/auth.service';
 import type { CompanySettings, ModuleKey } from '../core/settings';
@@ -87,8 +88,12 @@ export function kpisFor(role: AppRole, s: DashboardStats): Kpi[] {
 }
 
 /** Things waiting on this person, most urgent first; only non-zero ones. */
-export function tasksFor(role: AppRole, s: DashboardStats): Task[] {
+export function tasksFor(role: AppRole, s: DashboardStats, plansToApprove = 0): Task[] {
   const t: (Task | false)[] = [
+    plansToApprove > 0 && {
+      text: `Approve ${plural(plansToApprove, 'suggested visit plan', 'suggested visit plans')}`,
+      link: '/app/assistant',
+    },
     s.collectionsToReview > 0 && {
       text: `Approve ${plural(s.collectionsToReview, 'collection', 'collections')}`,
       link: '/app/collections',
@@ -147,6 +152,8 @@ const onlyOn = <T extends { module?: ModuleKey }>(items: T[], s: CompanySettings
 export class DashboardPage {
   private readonly auth = inject(AuthService);
   private readonly reports = inject(ReportsService);
+  private readonly agents = inject(AgentsService);
+  readonly plansToApprove = signal(0);
   private readonly settings = inject(SettingsService).settings;
 
   readonly profile = this.auth.profile;
@@ -160,7 +167,7 @@ export class DashboardPage {
   });
   readonly tasks = computed(() => {
     const s = this.stats();
-    return s ? onlyOn(tasksFor(this.role(), s), this.settings()) : [];
+    return s ? onlyOn(tasksFor(this.role(), s, this.plansToApprove()), this.settings()) : [];
   });
   readonly setup = computed(() => {
     const s = this.stats();
@@ -184,7 +191,9 @@ export class DashboardPage {
   async load(): Promise<void> {
     this.error.set(null);
     try {
-      this.stats.set(await this.reports.stats());
+      const [stats, plans] = await Promise.all([this.reports.stats(), this.agents.plans('pending').catch(() => [])]);
+      this.plansToApprove.set(plans.length);
+      this.stats.set(stats);
     } catch (e) {
       this.error.set(e instanceof Error ? e.message : 'Could not load the numbers.');
     }
