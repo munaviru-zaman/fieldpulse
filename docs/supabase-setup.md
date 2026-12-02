@@ -1,38 +1,64 @@
-# Connecting FieldPulse to a real Supabase project
+# Connecting FieldPulse to a real Supabase project (pilot)
 
-Do these once. Nothing here goes into git except the public URL and publishable key.
+Do these once, in order. Nothing here goes into git except the public URL and publishable key.
+Steps marked **(you)** need your account, a password, payment or a key; the rest can be done by the developer.
 
-## 1. Create the project
-1. Sign up at supabase.com and create a project (region: **Mumbai / ap-south-1**).
+## 1. Create the project (you)
+1. Sign up at supabase.com and create a project. Region: **Mumbai (ap-south-1)**, closest to Indian reps.
 2. Save the database password in your password manager.
-3. Project Settings → API: copy the **Project URL** and the **publishable (anon) key**.
+3. Plan: the free tier is fine for the pilot, but free projects **pause after 7 days without use**.
+   Upgrade to Pro ($25/month) before the first paying customer.
+4. Project Settings → API: copy the **Project URL** and the **publishable (anon) key**.
    Put both in `app/src/environments/environment.ts` and `environment.prod.ts`.
-   Never copy the `service_role` key into the app.
+   Never copy the `service_role` / secret key into the app.
 
 ## 2. Create the tables (migrations)
-Either paste each file from `supabase/migrations/` (in name order) into the SQL Editor and run it,
-or with the CLI:
+With the CLI (recommended):
 ```
 npx supabase login
 npx supabase link --project-ref <your-project-ref>
 npx supabase db push
 ```
+Or paste each file from `supabase/migrations/` into the SQL Editor **in name order** (12 files, 0001 to 0012).
 Do **not** run `supabase/tests/auth-stub.sql`; it is for local tests only.
 
-## 3. Deploy the invite function
+What the migrations create: companies and people, customers and contacts, products, visit plans, visits
+(with the `visit-photos` bucket), orders, bills and collections (with the `collection-proofs` bucket), leads,
+settings, reports, and the security-audit fixes.
+
+## 3. Check security on the live project
+- Database → Advisors → **Security Advisor**: should show no errors. Note any warnings in `docs/security-audit.md`.
+- `npx supabase db lint` should report nothing.
+- Storage: both buckets must say **private**.
+
+## 4. Deploy the server functions
 ```
 npx supabase functions deploy invite-user
 npx supabase secrets set SITE_URL=https://<your-app-domain>
 ```
-(`SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` are provided to functions automatically.)
+(`SUPABASE_URL`, `SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` are given to functions automatically.)
+The agent functions (steps 14–17) have their own section in `docs/agents-setup.md`.
 
-## 4. Auth settings (Authentication → URL Configuration)
-- Site URL: your app's address (e.g. `http://localhost:4200` while testing).
-- Redirect URLs: add `http://localhost:4200/set-password` and `https://<your-app-domain>/set-password`.
+## 5. Auth settings (Authentication → URL Configuration)
+- Site URL: the app's address (e.g. `https://fieldpulse.pages.dev`).
+- Redirect URLs: `https://<your-app-domain>/set-password`, and for testing `http://localhost:4200/set-password`.
+- Authentication → Providers → Email: keep **Confirm email** on.
+- Authentication → Policies: turn on **leaked password protection** (needs Pro) and a minimum length of 8.
 
-## 5. Emails through Resend (Authentication → Emails → SMTP settings)
-Supabase's built-in email is only for testing (a few emails per hour). Use Resend:
+## 6. Emails through Resend (you: account + API key)
+Supabase's built-in email sends only a few emails an hour. Use Resend (free: 3,000/month, 100/day):
 - Create a Resend account, verify your sending domain, create an API key.
-- SMTP host `smtp.resend.com`, port `465`, user `resend`, password = the Resend API key.
-- Sender: e.g. `FieldPulse <no-reply@yourdomain.com>`.
-- Optional: edit the "Invite user" email template text.
+- Authentication → Emails → SMTP settings: host `smtp.resend.com`, port `465`, user `resend`,
+  password = the Resend API key, sender e.g. `FieldPulse <no-reply@yourdomain.com>`.
+
+## 7. Web app on Cloudflare Pages (you: account)
+- Connect the GitHub repo, build command `cd app && npm ci && npm run build`, output folder `app/www`.
+- Add a `_redirects` rule so deep links work: `/* /index.html 200` (already in `app/src/_redirects`).
+
+## 8. First run for the pilot
+1. Sign up in the app with the distributor's company name: that account becomes the admin.
+2. Settings: switch off what they don't use; set visit outcomes and payment methods.
+3. Import customers, products and outstanding bills (CSV templates are on each import page).
+4. Invite 2–3 managers and reps from Team.
+5. Plan tomorrow's visits for each rep.
+6. Install the Android app on the reps' phones (see `docs/android-build.md`).
