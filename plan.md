@@ -1,6 +1,6 @@
 # FieldPulse â€” Plan (v1)
 
-> Status: **Building v1.** Steps 0-12 done (proven in the browser; Android build still to do). Indigo & Marigold design applied. Currency and time zone are fixed to India for now. Next: step 13. Real Supabase setup: docs/supabase-setup.md. Add notes inline (e.g. `> NOTE: ...`).
+> Status: **Building v1 + agent layer.** Steps 0-12 done; step 13 audit done (docs/security-audit.md), deploy and APK wait on accounts/tools (docs/supabase-setup.md, docs/android-build.md). Next: steps 14-17 (agents). Add notes inline (e.g. `> NOTE: ...`).
 
 ## 1. What FieldPulse is
 
@@ -120,6 +120,30 @@ Every business table has `company_id`, and RLS restricts rows to the user's comp
 11. **Settings/customisation**: modules on/off, lookup lists, custom fields.
 12. **Reports + dashboards**: visits/orders/collections by rep and date, CSV export.
 13. **Security audit + two-company test** (reference Section 3 prompt), then deploy web to Cloudflare Pages and build the Android APK.
+    > NOTE (2026-12-02): audit done, see docs/security-audit.md (every-table sweep test, 3 fixes). Android project generated
+    > (app id `com.fieldpulse.app`, a default that can still change before the Play Store). APK build waits on JDK 21 +
+    > Android platform 37 downloads. Deploy waits on Supabase, Cloudflare and Resend accounts (owner's).
+14. **Agent foundation**: `agent_settings`, `agent_runs`, `agent_suggestions`, `audit_log` (RLS + two-company test);
+    per-company on/off and monthly cost cap in Settings; an AI gateway Edge Function that holds the AI key server-side.
+15. **Visit follow-up agent**: when a rep checks out, draft a visit summary and a WhatsApp message to the shop
+    (from outcome, notes, the order and payment taken in that visit, dues). The rep edits and sends it from their own
+    WhatsApp; the manager sees the summary in visit history.
+16. **Nightly beat planner**: each evening, propose tomorrow's visit list per rep (overdue bills, follow-ups, reorder due,
+    not visited for a while), in route order, with a reason per shop. The manager approves, edits or rejects; only an
+    approved list becomes the rep's plan.
+17. **Agent inbox + controls**: one place for managers to approve plans, see follow-ups and agent runs; admin sees the
+    audit log and cost per month.
+
+### Defaults taken for steps 14-17 (2026-12-02, change any time)
+- **Nothing reaches a customer without a person.** Agents only write *suggestions*. A WhatsApp draft is sent by the
+  rep tapping "Send on WhatsApp" (it opens their own WhatsApp with the text filled in); FieldPulse never sends it.
+- **Works without AI first.** Every agent has a rules/template version that runs inside the database (testable, free).
+  AI only rewrites drafts into natural language when the company switches "AI wording" on and an AI key is set.
+- **AI provider: Anthropic Claude API** (paid, API data not used for training), called only from a Supabase Edge
+  Function; the key lives in Supabase secrets. Needs the owner's API key, still to be provided.
+- **Beat planner is rules-based** (no AI): scores shops, caps stops per rep (default 8), orders them by nearest
+  distance. Runs nightly at 19:00 India time via pg_cron, and on demand from the inbox.
+- **Cost cap** default ₹500/month per company for AI wording; when reached, agents fall back to templates.
 
 ## 8. v2: AI agents (after v1 is live and collecting data)
 

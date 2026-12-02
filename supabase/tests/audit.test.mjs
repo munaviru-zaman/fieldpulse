@@ -51,6 +51,7 @@ before(async () => {
   const [{ id: bill }] = await as(ids.adminA, "select id from bills where bill_no = 'B1'");
   await as(ids.repA, "select public.record_collection($1, 100, 'Cash')", [bill]);
   await as(ids.repA, "select public.save_lead(null, 'Anil', p_phone => '9000000009')");
+  await as(ids.adminA, "select public.save_agent_setting('beat_planner', true, '{}')");
 });
 
 test('every table has RLS, and every business table has company_id', async () => {

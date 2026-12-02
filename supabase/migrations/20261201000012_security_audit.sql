@@ -65,7 +65,8 @@ create trigger profiles_manager_loop before insert or update of manager_id on pu
 --    exposes this schema, but as defence in depth only the helpers that RLS policies and
 --    caller-run functions need stay executable, and only by signed-in users.
 revoke execute on all functions in schema private from public, anon, authenticated;
-alter default privileges in schema private revoke execute on functions from public;
+-- Note: per-schema default privileges cannot take PUBLIC's execute right away, so every later migration
+-- that adds private functions ends with the same revoke (audit.test.mjs fails if one forgets).
 grant execute on function
   private.my_company_id(),
   private.my_role(),
