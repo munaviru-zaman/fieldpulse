@@ -241,6 +241,15 @@ export const PRODUCTS = {
   }),
 };
 
+export interface FakePlan {
+  id: string;
+  companyName: string;
+  rep_id: string;
+  plan_date: string;
+  note: string | null;
+  customerIds: string[];
+}
+
 export interface SupabaseMock {
   /** The link an invited person would get in their email. */
   inviteLink(email: string): string;
@@ -248,6 +257,7 @@ export interface SupabaseMock {
   customers(): FakeCustomer[];
   contacts(): FakeContact[];
   products(): FakeProduct[];
+  plans(): FakePlan[];
 }
 
 const RLS_ERROR = { code: '42501', message: 'new row violates row-level security policy' };
@@ -268,6 +278,7 @@ export async function mockSupabase(page: Page): Promise<SupabaseMock> {
     },
   ];
   const products: FakeProduct[] = Object.values(PRODUCTS).map((p) => ({ ...p }));
+  const plans: FakePlan[] = [];
   let seq = 100;
   const newId = (prefix: string) => `${prefix}0000000-0000-4000-8000-${String(seq++).padStart(12, '0')}`;
 
@@ -380,8 +391,16 @@ export async function mockSupabase(page: Page): Promise<SupabaseMock> {
     }
 
     // ---- Customers (visibility mirrors the RLS policies)
+    // Who may plan for a rep (admin: anyone; manager: their own reps), as private.can_plan_for does.
+    const canPlanFor = (repId: string) => {
+      const rep = byId(repId);
+      if (!me || !rep || rep.companyName !== me.companyName) return false;
+      return me.role === 'admin' || (me.role === 'manager' && rep.managerId === me.id);
+    };
+    const onMyPlan = (customerId: string) =>
+      plans.some((p) => p.rep_id === me?.id && p.customerIds.includes(customerId));
     const visible = (c: FakeCustomer) =>
-      !!me && c.companyName === me.companyName && (me.role !== 'rep' || c.assigned_to === me.id);
+      !!me && c.companyName === me.companyName && (me.role !== 'rep' || c.assigned_to === me.id || onMyPlan(c.id));
     const wantsObject = (req.headers()['accept'] ?? '').includes('vnd.pgrst.object');
     const reply = (rows: unknown[]) =>
       json(route, req.method() === 'POST' ? 201 : 200, wantsObject ? (rows[0] ?? null) : rows);
@@ -411,7 +430,9 @@ export async function mockSupabase(page: Page): Promise<SupabaseMock> {
         customers.push(c);
         return reply([{ id: c.id }]);
       }
-      const target = customers.find((c) => c.id === idFilter && visible(c));
+      const target = customers.find(
+        (c) => c.id === idFilter && visible(c) && (me.role !== 'rep' || c.assigned_to === me.id),
+      );
       if (req.method() === 'PATCH') {
         if (!target) return reply([]);
         const patch = req.postDataJSON() as Record<string, unknown>;
@@ -543,6 +564,62 @@ export async function mockSupabase(page: Page): Promise<SupabaseMock> {
       return json(route, 200, { inserted, updated });
     }
 
+    // ---- Visit plans (visibility mirrors the RLS policies)
+    if (url.pathname === '/rest/v1/visit_plans') {
+      if (!me) return json(route, 401, { message: 'JWT required' });
+      let rows = plans.filter((p) => p.companyName === me.companyName && (p.rep_id === me.id || canPlanFor(p.rep_id)));
+      const repFilter = url.searchParams.get('rep_id')?.replace('eq.', '');
+      if (repFilter) rows = rows.filter((p) => p.rep_id === repFilter);
+      const [op, value] = (url.searchParams.get('plan_date') ?? '').split('.');
+      if (op === 'eq') rows = rows.filter((p) => p.plan_date === value);
+      if (op === 'lt') rows = rows.filter((p) => value !== undefined && p.plan_date < value);
+      if (op === 'gt') rows = rows.filter((p) => value !== undefined && p.plan_date > value);
+      rows.sort((a, b) => a.plan_date.localeCompare(b.plan_date));
+      if (url.searchParams.get('order') === 'plan_date.desc') rows.reverse();
+      const limit = Number(url.searchParams.get('limit') ?? 0);
+      if (limit) rows = rows.slice(0, limit);
+      return reply(
+        rows.map((p) => ({
+          id: p.id,
+          rep_id: p.rep_id,
+          plan_date: p.plan_date,
+          note: p.note,
+          visit_plan_items: p.customerIds.map((id, i) => {
+            const c = customers.find((x) => x.id === id);
+            return { sequence: i + 1, customer_id: id, customers: c ? customerOut(c) : null };
+          }),
+        })),
+      );
+    }
+
+    if (url.pathname === '/rest/v1/rpc/save_visit_plan') {
+      const body = req.postDataJSON() as {
+        p_rep: string;
+        p_date: string;
+        p_customers: string[];
+        p_note: string | null;
+      };
+      if (!me || !canPlanFor(body.p_rep))
+        return json(route, 400, { message: 'you cannot plan visits for this person' });
+      const existing = plans.find((p) => p.rep_id === body.p_rep && p.plan_date === body.p_date);
+      if (!body.p_customers.length) {
+        if (existing) plans.splice(plans.indexOf(existing), 1);
+        return json(route, 200, null);
+      }
+      const plan = existing ?? {
+        id: newId('f'),
+        companyName: me.companyName,
+        rep_id: body.p_rep,
+        plan_date: body.p_date,
+        note: null,
+        customerIds: [],
+      };
+      plan.customerIds = [...body.p_customers];
+      plan.note = body.p_note;
+      if (!existing) plans.push(plan);
+      return json(route, 200, plan.id);
+    }
+
     return json(route, 404, { message: `not mocked: ${req.method()} ${url.pathname}` });
   });
 
@@ -557,5 +634,6 @@ export async function mockSupabase(page: Page): Promise<SupabaseMock> {
     customers: () => customers,
     contacts: () => contacts,
     products: () => products,
+    plans: () => plans,
   };
 }

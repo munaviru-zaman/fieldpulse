@@ -1,0 +1,71 @@
+ion-toolbar {
+  --background: var(--fp-canvas);
+}
+
+.page {
+  --background: var(--fp-canvas);
+}
+
+.wrap {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 8px 16px 32px;
+}
+
+.summary {
+  margin: 16px 4px 8px;
+  color: var(--fp-muted);
+  font-size: 0.9rem;
+}
+
+.rows {
+  border: 1px solid var(--fp-line);
+  border-radius: 14px;
+  overflow: hidden;
+  padding: 0;
+}
+
+ion-item {
+  --padding-start: 14px;
+  --inner-padding-end: 10px;
+
+  h2 {
+    font-weight: 600;
+    font-size: 1rem;
+  }
+
+  p {
+    color: var(--fp-muted);
+  }
+}
+
+.chip {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.done {
+  background: var(--fp-teal-soft);
+  color: var(--ion-color-primary);
+}
+
+.none {
+  background: #fdf1dc;
+  color: #8a5a00;
+}
+
+.center {
+  display: grid;
+  place-items: center;
+  padding: 48px;
+}
+
+.empty {
+  margin-top: 24px;
+  padding: 20px;
+  text-align: center;
+  color: var(--fp-muted);
+}

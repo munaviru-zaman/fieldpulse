@@ -1,0 +1,187 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button [defaultHref]="backHref" text=""></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ repName() }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="page">
+  <div class="wrap">
+    @if (loading()) {
+    <div class="center"><ion-spinner name="crescent"></ion-spinner></div>
+    } @else if (loadError(); as message) {
+    <div class="empty">
+      <p>{{ message }}</p>
+      <ion-button fill="outline" (click)="load()">Try again</ion-button>
+    </div>
+    } @else if (!rep()) {
+    <div class="empty">
+      <p>You can only plan visits for active field reps in your team.</p>
+      <ion-button fill="outline" (click)="back()">Back to visit plans</ion-button>
+    </div>
+    } @else {
+    <header class="head">
+      <h1>{{ dayText }}</h1>
+      @if (dayText !== fullDate) {
+      <p>{{ fullDate }}</p>
+      }
+    </header>
+
+    @if (stops().length) {
+    <ol class="stops" aria-label="Planned visits">
+      @for (s of stops(); track s.customerId; let i = $index, first = $first, last = $last) {
+      <li class="stop">
+        <span class="num" aria-hidden="true">{{ i + 1 }}</span>
+        <div class="info">
+          <strong>{{ s.name }}</strong>
+          @if (subtitle(s); as sub) {
+          <span>{{ sub }}</span>
+          }
+        </div>
+        <div class="tools">
+          <ion-button
+            fill="clear"
+            size="small"
+            [disabled]="first"
+            (click)="moveStop(i, -1)"
+            [attr.aria-label]="'Move ' + s.name + ' up'"
+          >
+            <ion-icon slot="icon-only" name="arrow-up-outline"></ion-icon>
+          </ion-button>
+          <ion-button
+            fill="clear"
+            size="small"
+            [disabled]="last"
+            (click)="moveStop(i, 1)"
+            [attr.aria-label]="'Move ' + s.name + ' down'"
+          >
+            <ion-icon slot="icon-only" name="arrow-down-outline"></ion-icon>
+          </ion-button>
+          <ion-button
+            fill="clear"
+            size="small"
+            color="danger"
+            (click)="removeStop(i)"
+            [attr.aria-label]="'Remove ' + s.name"
+          >
+            <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
+          </ion-button>
+        </div>
+      </li>
+      }
+    </ol>
+    } @else {
+    <div class="card blank">
+      <p>Nothing planned for {{ repName() }} on this day.</p>
+      @if (previous(); as p) {
+      <ion-button fill="outline" (click)="copyPrevious()">
+        <ion-icon slot="start" name="copy-outline"></ion-icon>
+        Copy {{ previousLabel(p) }}
+      </ion-button>
+      }
+    </div>
+    }
+
+    <ion-button expand="block" fill="outline" class="add" (click)="openPicker()">
+      <ion-icon slot="start" name="add-outline"></ion-icon>
+      Add customers
+    </ion-button>
+
+    <ion-textarea
+      class="note"
+      label="Note for the rep"
+      labelPlacement="stacked"
+      fill="outline"
+      [autoGrow]="true"
+      [maxlength]="500"
+      placeholder="e.g. Collect the cheque at Gupta Medicals"
+      [ngModel]="note()"
+      (ngModelChange)="note.set($event ?? '')"
+    ></ion-textarea>
+    }
+  </div>
+
+  <ion-modal [isOpen]="pickOpen()" (didDismiss)="pickOpen.set(false)">
+    <ng-template>
+      <ion-header>
+        <ion-toolbar>
+          <ion-title>Add customers</ion-title>
+          <ion-buttons slot="end">
+            <ion-button (click)="pickOpen.set(false)" aria-label="Close">
+              <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+            </ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+        <ion-toolbar>
+          <ion-segment [value]="pickFilter()" (ionChange)="pickFilter.set($any($event.detail.value))">
+            <ion-segment-button value="mine">{{ repName() }}'s customers</ion-segment-button>
+            <ion-segment-button value="all">All customers</ion-segment-button>
+          </ion-segment>
+        </ion-toolbar>
+        <ion-toolbar>
+          <ion-searchbar
+            placeholder="Search name, city or phone"
+            [debounce]="300"
+            (ionInput)="onPickSearch($event.detail.value)"
+          ></ion-searchbar>
+        </ion-toolbar>
+      </ion-header>
+      <ion-content>
+        @if (pickLoading() && !pickResults().length) {
+        <div class="center"><ion-spinner name="crescent"></ion-spinner></div>
+        } @else if (pickError(); as message) {
+        <div class="empty"><p>{{ message }}</p></div>
+        } @else if (!pickList().length) {
+        <div class="empty">
+          <p>
+            @if (pickFilter() === 'mine') { No more customers assigned to {{ repName() }}. Try "All customers". } @else
+            { No more customers to add. }
+          </p>
+        </div>
+        } @else {
+        <ion-list lines="full" aria-label="Customers to add">
+          @for (c of pickList(); track c.id) {
+          <ion-item>
+            <ion-checkbox
+              justify="start"
+              labelPlacement="end"
+              [checked]="isPicked(c.id)"
+              (ionChange)="togglePick(c, $event.detail.checked)"
+            >
+              <span class="pick-name">{{ c.name }}</span>
+              @if (c.city) {
+              <span class="pick-city">{{ c.city }}</span>
+              }
+            </ion-checkbox>
+          </ion-item>
+          }
+        </ion-list>
+        }
+      </ion-content>
+      <ion-footer>
+        <ion-toolbar>
+          <ion-button expand="block" class="ion-margin-horizontal" [disabled]="!picked().length" (click)="addPicked()">
+            Add {{ picked().length || '' }} to plan
+          </ion-button>
+        </ion-toolbar>
+      </ion-footer>
+    </ng-template>
+  </ion-modal>
+</ion-content>
+
+@if (rep()) {
+<ion-footer class="save-bar">
+  <ion-toolbar>
+    @if (saveError(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+    }
+    <ion-button expand="block" class="ion-margin-horizontal" [disabled]="!dirty() || saving()" (click)="save()">
+      @if (saving()) {
+      <ion-spinner name="crescent"></ion-spinner>
+      } @else { {{ saveLabel() }} }
+    </ion-button>
+  </ion-toolbar>
+</ion-footer>
+}

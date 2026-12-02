@@ -1,0 +1,74 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
+    <ion-title>Today</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="page">
+  <div class="wrap">
+    <div>
+      <h1 class="greeting">{{ greeting() }}</h1>
+      <p class="sub">{{ profile()?.companyName }}</p>
+    </div>
+
+    <app-day-stepper [date]="date()" (dateChange)="changeDate($event)"></app-day-stepper>
+
+    @if (loading() && !plan()) {
+    <div class="center"><ion-spinner name="crescent"></ion-spinner></div>
+    } @else if (loadError(); as message) {
+    <div class="empty">
+      <p>{{ message }}</p>
+      <ion-button fill="outline" (click)="load()">Try again</ion-button>
+    </div>
+    } @else {
+    <p class="summary">{{ summary() }}</p>
+
+    @if (plan(); as p) { @if (p.note) {
+    <aside class="note" aria-label="Note from your manager">{{ p.note }}</aside>
+    }
+    <ol class="route" aria-label="Route">
+      @for (s of p.stops; track s.customerId; let i = $index) {
+      <li class="stop">
+        <a class="main" [routerLink]="['/app/customers', s.customerId]">
+          <span class="num" aria-hidden="true">{{ i + 1 }}</span>
+          <span class="info">
+            <strong>{{ s.name }}</strong>
+            @if (place(s); as where) {
+            <span>{{ where }}</span>
+            }
+          </span>
+        </a>
+        <span class="links">
+          @if (phoneHref(s); as tel) {
+          <a class="icon-link" [href]="tel" [attr.aria-label]="'Call ' + s.name">
+            <ion-icon name="call-outline" aria-hidden="true"></ion-icon>
+          </a>
+          } @if (mapHref(s); as map) {
+          <a
+            class="icon-link"
+            [href]="map"
+            target="_blank"
+            rel="noopener"
+            [attr.aria-label]="'Directions to ' + s.name"
+          >
+            <ion-icon name="navigate-outline" aria-hidden="true"></ion-icon>
+          </a>
+          }
+        </span>
+      </li>
+      }
+    </ol>
+    } @else {
+    <div class="card blank">
+      <p>Your manager hasn't planned visits for this day yet. You can still visit your own customers.</p>
+      @if (upcoming(); as next) {
+      <ion-button fill="outline" (click)="changeDate(next.date)">Next plan: {{ upcomingLabel(next) }}</ion-button>
+      }
+      <ion-button fill="clear" routerLink="/app/customers">My customers</ion-button>
+    </div>
+    } }
+  </div>
+</ion-content>

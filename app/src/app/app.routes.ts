@@ -38,7 +38,7 @@ export const routes: Routes = [
       {
         path: 'rep',
         canActivate: [roleGuard('rep')],
-        loadComponent: () => import('./dashboard/dashboard.page').then((m) => m.DashboardPage),
+        loadComponent: () => import('./plans/today.page').then((m) => m.TodayPage),
       },
       {
         path: 'team',
@@ -68,6 +68,16 @@ export const routes: Routes = [
         canActivate: [roleGuard('admin', 'manager')],
         data: { importer: ProductImporter },
         loadComponent: () => import('./import/import.page').then((m) => m.ImportPage),
+      },
+      {
+        path: 'plans',
+        canActivate: [roleGuard('admin', 'manager')],
+        loadComponent: () => import('./plans/plans.page').then((m) => m.PlansPage),
+      },
+      {
+        path: 'plans/:repId/:date',
+        canActivate: [roleGuard('admin', 'manager')],
+        loadComponent: () => import('./plans/plan-editor.page').then((m) => m.PlanEditorPage),
       },
       { path: '', pathMatch: 'full', canActivate: [roleHomeGuard], children: [] },
     ],
