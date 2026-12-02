@@ -8,16 +8,13 @@ camera only when they add a photo.
 | Tool | Version | Status on the dev PC (2026-12-02) |
 |---|---|---|
 | Node | 24+ (Capacitor 9 CLI) | v22 installed; the commands below run Node 24 through `npx -p node@24` |
-| JDK | 21 (Temurin or Microsoft OpenJDK) | **missing** |
-| Android SDK platform | 37 + build-tools 37 | SDK present, only platforms 32–33; **platform 37 missing** |
-| Gradle | downloaded by `gradlew` on first build | not yet |
+| JDK | 21 | **installed** (portable Temurin 21.0.13.1, checksum-verified) in `%LOCALAPPDATA%\Programs\jdk\jdk-21.0.13.1+2` |
+| Android SDK | platform `android-37.0`, build-tools 37.0.0 | **installed** in `%LOCALAPPDATA%\Android\Sdk` (licenses were already accepted on this PC) |
+| Gradle | downloaded by `gradlew` on first build | downloads on first build |
 
-Install (needs permission for the downloads):
-```
-winget install --id EclipseAdoptium.Temurin.21.JDK
-setx JAVA_HOME "C:\Program Files\Eclipse Adoptium\jdk-21..."   # the folder winget created
-%LOCALAPPDATA%\Android\Sdk\cmdline-tools\latest\bin\sdkmanager "platforms;android-37" "build-tools;37.0.0"
-```
+No admin rights were needed: the JDK is a portable zip, not a system install. On another PC, either do the same or
+`winget install --id EclipseAdoptium.Temurin.21.JDK` (needs an admin click), then
+`sdkmanager "platforms;android-37.0" "build-tools;37.0.0"`.
 
 ## Build a test APK (debug, for the pilot phones)
 ```
@@ -25,10 +22,13 @@ cd app
 npm run build
 npx -y -p node@24 node node_modules/@capacitor/cli/bin/capacitor sync android
 cd android
+set JAVA_HOME=%LOCALAPPDATA%\Programs\jdk\jdk-21.0.13.1+2
+set ANDROID_HOME=%LOCALAPPDATA%\Android\Sdk
 gradlew.bat assembleDebug
 ```
 The APK is `app/android/app/build/outputs/apk/debug/app-debug.apk`. Send it to the reps' phones
 (WhatsApp/Drive) and allow "install unknown apps" once. APKs are git-ignored.
+`android/local.properties` (the SDK path on this PC) is git-ignored too.
 
 ## Before the Play Store (later)
 - Create an upload keystore and keep it in the password manager; never commit it (`*.jks`, `*.keystore` are ignored).
