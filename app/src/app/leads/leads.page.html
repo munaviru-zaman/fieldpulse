@@ -1,0 +1,119 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
+    <ion-title>Leads</ion-title>
+    <ion-buttons slot="end">
+      <ion-button fill="solid" color="primary" class="add-btn" (click)="openAdd()">
+        <ion-icon slot="start" name="add-outline"></ion-icon>
+        New lead
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+  <ion-toolbar>
+    <ion-segment [value]="filter()" (ionChange)="setFilter($event.detail.value)">
+      <ion-segment-button value="open">Open</ion-segment-button>
+      <ion-segment-button value="won">Won</ion-segment-button>
+      <ion-segment-button value="lost">Lost</ion-segment-button>
+    </ion-segment>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="page">
+  <div class="wrap">
+    @if (filter() === 'open' && items().length) {
+    <section class="hero" aria-label="Pipeline">
+      <div>
+        <span class="k">Open pipeline</span>
+        <strong class="display">{{ price(pipeline()) }}</strong>
+      </div>
+      <div class="side">
+        <span>{{ items().length }} open {{ items().length === 1 ? 'lead' : 'leads' }}</span>
+        @if (dueCount()) {
+        <span class="due">{{ dueCount() }} follow-up{{ dueCount() === 1 ? '' : 's' }} due</span>
+        }
+      </div>
+    </section>
+    } @if (items().length > 5) {
+    <ion-searchbar
+      placeholder="Search name, shop, city or phone"
+      [debounce]="150"
+      [value]="search()"
+      (ionInput)="search.set($event.detail.value ?? '')"
+    ></ion-searchbar>
+    } @if (loading() && !items().length) {
+    <div class="center"><ion-spinner name="crescent"></ion-spinner></div>
+    } @else if (loadError(); as message) {
+    <div class="empty">
+      <p>{{ message }}</p>
+      <ion-button fill="outline" (click)="load()">Try again</ion-button>
+    </div>
+    } @else if (!items().length) {
+    <div class="empty">
+      @if (filter() === 'open') {
+      <p>No open leads. Add someone who might buy from you: a walk-in, a referral, a call.</p>
+      <ion-button (click)="openAdd()">Add a lead</ion-button>
+      } @else {
+      <p>No {{ filter() === 'won' ? 'won' : 'lost' }} leads yet.</p>
+      }
+    </div>
+    } @else {
+    <ul class="cards" aria-label="Lead list">
+      @for (l of shown(); track l.id) {
+      <li>
+        <a [routerLink]="['/app/leads', l.id]">
+          <div class="main">
+            <strong>{{ l.name }}</strong>
+            @if (l.business || l.city) {
+            <span class="sub">{{ l.business }}@if (l.business && l.city) { · }{{ l.city }}</span>
+            }
+            <span class="meta">
+              <span class="chip st-{{ l.status }}">{{ stageLabel[l.status] }}</span>
+              @if (followUp(l); as f) {
+              <span class="fu fu-{{ f }}">{{ f === 'today' ? 'Follow up today' : 'Follow-up overdue' }}</span>
+              } @else if (l.nextFollowUp && filter() === 'open') {
+              <span class="fu">Follow up {{ shortDate(l.nextFollowUp) }}</span>
+              } @if (showOwner()) {
+              <span class="owner">{{ l.ownerName ?? 'Not assigned' }}</span>
+              }
+            </span>
+          </div>
+          @if (l.dealValue) {
+          <strong class="value">{{ price(l.dealValue) }}</strong>
+          }
+        </a>
+      </li>
+      } @empty {
+      <li class="none">No lead matches “{{ search() }}”.</li>
+      }
+    </ul>
+    @if (items().length === pageSize) {
+    <p class="more">Showing {{ pageSize }} leads.</p>
+    } }
+  </div>
+
+  <ion-modal [isOpen]="addOpen()" (didDismiss)="onAddClosed()">
+    <ng-template>
+      <ion-header>
+        <ion-toolbar>
+          <ion-title>New lead</ion-title>
+          <ion-buttons slot="end">
+            <ion-button (click)="addOpen.set(false)" aria-label="Close">
+              <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+            </ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+      <ion-content class="ion-padding">
+        <app-lead-form
+          [owners]="owners()"
+          [defaultOwner]="myId()"
+          [busy]="addBusy()"
+          [error]="addError()"
+          (saved)="add($event)"
+        ></app-lead-form>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+</ion-content>

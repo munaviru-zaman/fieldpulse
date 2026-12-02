@@ -21,7 +21,7 @@ export const NAV: Record<AppRole, NavItem[]> = {
     { label: 'Visits', icon: 'location-outline', path: '/app/visits' },
     { label: 'Orders', icon: 'cart-outline', path: '/app/orders', tab: true },
     { label: 'Collections', icon: 'wallet-outline', path: '/app/collections' },
-    soon('Leads', 'funnel-outline'),
+    { label: 'Leads', icon: 'funnel-outline', path: '/app/leads' },
     soon('Reports', 'bar-chart-outline'),
     soon('Settings', 'settings-outline'),
   ],
@@ -34,7 +34,7 @@ export const NAV: Record<AppRole, NavItem[]> = {
     { label: 'Products', icon: 'cube-outline', path: '/app/products' },
     { label: 'Orders', icon: 'cart-outline', path: '/app/orders', tab: true },
     { label: 'Collections', icon: 'wallet-outline', path: '/app/collections' },
-    soon('Leads', 'funnel-outline'),
+    { label: 'Leads', icon: 'funnel-outline', path: '/app/leads' },
     soon('Reports', 'bar-chart-outline'),
   ],
   rep: [
@@ -44,6 +44,6 @@ export const NAV: Record<AppRole, NavItem[]> = {
     { label: 'Products', icon: 'cube-outline', path: '/app/products' },
     { label: 'Orders', icon: 'cart-outline', path: '/app/orders', tab: true },
     { label: 'Collections', icon: 'wallet-outline', path: '/app/collections' },
-    soon('Leads', 'funnel-outline'),
+    { label: 'Leads', icon: 'funnel-outline', path: '/app/leads' },
   ],
 };

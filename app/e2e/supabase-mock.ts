@@ -329,6 +329,38 @@ export interface FakeCollection {
   created_at: string;
 }
 
+export interface FakeLead {
+  id: string;
+  companyName: string;
+  name: string;
+  business: string | null;
+  phone: string | null;
+  email: string | null;
+  city: string | null;
+  source: string | null;
+  notes: string | null;
+  status: string;
+  owner_id: string | null;
+  deal_value: number | null;
+  expected_close: string | null;
+  next_follow_up: string | null;
+  lost_reason: string | null;
+  converted_customer_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface FakeLeadActivity {
+  id: string;
+  lead_id: string;
+  actor_id: string | null;
+  kind: string;
+  body: string | null;
+  from_status: string | null;
+  to_status: string | null;
+  created_at: string;
+}
+
 const NEXT: Record<string, string[]> = {
   placed: ['confirmed', 'cancelled'],
   confirmed: ['dispatched', 'cancelled'],
@@ -349,6 +381,8 @@ export interface SupabaseMock {
   orders(): FakeOrder[];
   bills(): FakeBill[];
   collections(): FakeCollection[];
+  leads(): FakeLead[];
+  leadActivities(): FakeLeadActivity[];
 }
 
 const RLS_ERROR = { code: '42501', message: 'new row violates row-level security policy' };
@@ -375,6 +409,8 @@ export async function mockSupabase(page: Page): Promise<SupabaseMock> {
   const orders: FakeOrder[] = [];
   const bills: FakeBill[] = [];
   const collections: FakeCollection[] = [];
+  const leads: FakeLead[] = [];
+  const leadActivities: FakeLeadActivity[] = [];
   let seq = 100;
   const newId = (prefix: string) => `${prefix}0000000-0000-4000-8000-${String(seq++).padStart(12, '0')}`;
 
@@ -1074,6 +1110,219 @@ export async function mockSupabase(page: Page): Promise<SupabaseMock> {
       return route.fulfill({ status: 204, headers: CORS });
     }
 
+    // ---- Leads (visibility mirrors the RLS policy; writes only through the functions)
+    const seesLead = (l: FakeLead) =>
+      !!me &&
+      l.companyName === me.companyName &&
+      (me.role === 'admin' ||
+        (l.owner_id === null ? me.role === 'manager' : l.owner_id === me.id || canPlanFor(l.owner_id)));
+    const phoneKey = (p: string | null) => (p ?? '').replace(/\D/g, '').slice(-10) || null;
+    const stamp = () => new Date(Date.now() + seq++).toISOString();
+    const logLead = (
+      leadId: string,
+      kind: string,
+      body: string | null = null,
+      from: string | null = null,
+      to: string | null = null,
+    ) =>
+      leadActivities.push({
+        id: newId('e'),
+        lead_id: leadId,
+        actor_id: me?.id ?? null,
+        kind,
+        body,
+        from_status: from,
+        to_status: to,
+        created_at: stamp(),
+      });
+    const leadErr = (message: string) => json(route, 400, { message });
+    const findLead = (id: string) => leads.find((l) => l.id === id && seesLead(l));
+
+    if (url.pathname === '/rest/v1/leads') {
+      if (!me) return json(route, 401, { message: 'JWT required' });
+      let rows = leads.filter(seesLead);
+      if (idFilter) rows = rows.filter((l) => l.id === idFilter);
+      const st = url.searchParams.get('status') ?? '';
+      if (st === 'not.in.(won,lost)') rows = rows.filter((l) => l.status !== 'won' && l.status !== 'lost');
+      else if (st.startsWith('eq.')) rows = rows.filter((l) => l.status === st.slice(3));
+      return reply(
+        rows.map(({ companyName, ...l }) => {
+          void companyName;
+          return { ...l, owner: l.owner_id ? { full_name: byId(l.owner_id)?.fullName ?? '' } : null };
+        }),
+      );
+    }
+
+    if (url.pathname === '/rest/v1/lead_activities') {
+      if (!me) return json(route, 401, { message: 'JWT required' });
+      const leadId = url.searchParams.get('lead_id')?.replace('eq.', '');
+      const rows = leadActivities
+        .filter((a) => a.lead_id === leadId && !!findLead(a.lead_id))
+        .sort((a, b) => b.created_at.localeCompare(a.created_at));
+      return reply(
+        rows.map((a) => ({ ...a, actor: a.actor_id ? { full_name: byId(a.actor_id)?.fullName ?? '' } : null })),
+      );
+    }
+
+    if (url.pathname === '/rest/v1/rpc/save_lead') {
+      if (!me) return json(route, 401, { message: 'JWT required' });
+      const b = req.postDataJSON() as Record<string, string | null>;
+      if (!b['p_name']?.trim()) return leadErr("add the person's name");
+      const existing = b['p_id'] ? findLead(b['p_id']) : undefined;
+      if (b['p_id'] && !existing) return leadErr('lead not found');
+      if (existing?.status === 'won') return leadErr('this lead is already a customer; edit the customer instead');
+      let owner = b['p_owner'] ?? null;
+      if (me.role === 'rep') owner = existing ? (owner ?? existing.owner_id) : me.id;
+      if (owner && owner !== me.id && !canPlanFor(owner))
+        return leadErr('you can only give leads to yourself or your own team');
+      const key = phoneKey(b['p_phone'] ?? null);
+      if (key) {
+        const dup = leads.find(
+          (l) =>
+            l.companyName === me.companyName &&
+            !['won', 'lost'].includes(l.status) &&
+            l.id !== existing?.id &&
+            phoneKey(l.phone) === key,
+        );
+        if (dup) {
+          return leadErr(
+            seesLead(dup)
+              ? `the lead "${dup.name}" already has this phone number`
+              : 'another rep already has a lead with this phone number',
+          );
+        }
+        const cust = customers.find((c) => c.companyName === me.companyName && phoneKey(c.phone) === key);
+        if (cust) {
+          return leadErr(
+            visible(cust)
+              ? `"${cust.name}" is already a customer with this phone number`
+              : 'a customer already has this phone number',
+          );
+        }
+      }
+      const fields = {
+        name: b['p_name'].trim(),
+        business: b['p_business'] ?? null,
+        phone: b['p_phone'] ?? null,
+        email: b['p_email'] ?? null,
+        city: b['p_city'] ?? null,
+        source: b['p_source'] ?? null,
+        notes: b['p_notes'] ?? null,
+        owner_id: owner,
+        updated_at: stamp(),
+      };
+      if (existing) {
+        const oldOwner = existing.owner_id;
+        Object.assign(existing, fields);
+        if (oldOwner !== owner) logLead(existing.id, 'assigned', owner ? (byId(owner)?.fullName ?? '') : 'Nobody');
+        return json(route, 200, existing.id);
+      }
+      const l: FakeLead = {
+        id: newId('b'),
+        companyName: me.companyName,
+        ...fields,
+        status: 'new',
+        deal_value: null,
+        expected_close: null,
+        next_follow_up: null,
+        lost_reason: null,
+        converted_customer_id: null,
+        created_at: stamp(),
+      };
+      leads.push(l);
+      logLead(l.id, 'created', null, null, 'new');
+      return json(route, 200, l.id);
+    }
+
+    if (url.pathname === '/rest/v1/rpc/set_lead_status') {
+      const b = req.postDataJSON() as { p_lead: string; p_status: string; p_note: string | null };
+      const l = findLead(b.p_lead);
+      if (!me || !l) return leadErr('lead not found');
+      if (l.status === 'won') return leadErr('this lead is already a customer');
+      if (b.p_status === 'won') return leadErr('convert the lead to a customer to mark it won');
+      if (b.p_status === l.status) return route.fulfill({ status: 204, headers: CORS });
+      if (['proposal', 'negotiation'].includes(b.p_status) && l.deal_value === null)
+        return leadErr('add the deal value first');
+      if (b.p_status === 'lost' && !b.p_note?.trim()) return leadErr('say why the lead was lost');
+      const from = l.status;
+      Object.assign(l, {
+        status: b.p_status,
+        lost_reason: b.p_status === 'lost' ? b.p_note?.trim() : null,
+        next_follow_up: b.p_status === 'lost' ? null : l.next_follow_up,
+        updated_at: stamp(),
+      });
+      logLead(l.id, 'status', b.p_note?.trim() || null, from, b.p_status);
+      return route.fulfill({ status: 204, headers: CORS });
+    }
+
+    if (url.pathname === '/rest/v1/rpc/set_lead_deal') {
+      const b = req.postDataJSON() as { p_lead: string; p_value: number; p_expected_close: string | null };
+      const l = findLead(b.p_lead);
+      if (!me || !l) return leadErr('lead not found');
+      if (['won', 'lost'].includes(l.status)) return leadErr('this lead is closed');
+      if (!(b.p_value > 0)) return leadErr('deal value must be more than 0');
+      Object.assign(l, { deal_value: r2(b.p_value), expected_close: b.p_expected_close, updated_at: stamp() });
+      logLead(l.id, 'deal', `Deal value ₹${r2(b.p_value).toLocaleString('en-IN')}`);
+      return route.fulfill({ status: 204, headers: CORS });
+    }
+
+    if (url.pathname === '/rest/v1/rpc/add_lead_activity') {
+      const b = req.postDataJSON() as {
+        p_lead: string;
+        p_kind: string;
+        p_body: string | null;
+        p_next_follow_up: string | null;
+      };
+      const l = findLead(b.p_lead);
+      if (!me || !l) return leadErr('lead not found');
+      if (b.p_kind === 'note' && !b.p_body?.trim()) return leadErr('write the note');
+      logLead(l.id, b.p_kind, b.p_body?.trim() || null);
+      const todayIso = localDate();
+      l.next_follow_up =
+        b.p_next_follow_up ?? (l.next_follow_up && l.next_follow_up <= todayIso ? null : l.next_follow_up);
+      l.updated_at = stamp();
+      if (l.status === 'new' && b.p_kind !== 'note') {
+        l.status = 'contacted';
+        logLead(l.id, 'status', null, 'new', 'contacted');
+      }
+      return route.fulfill({ status: 204, headers: CORS });
+    }
+
+    if (url.pathname === '/rest/v1/rpc/convert_lead') {
+      const b = req.postDataJSON() as { p_lead: string };
+      const l = findLead(b.p_lead);
+      if (!me || !l) return leadErr('lead not found');
+      if (l.status === 'won') return leadErr('this lead is already a customer');
+      if (l.status === 'lost') return leadErr('reopen the lead before converting it');
+      const key = phoneKey(l.phone);
+      if (key && customers.some((c) => c.companyName === l.companyName && phoneKey(c.phone) === key)) {
+        return leadErr('a customer already has this phone number');
+      }
+      const name = l.business ?? l.name;
+      const c = seedCustomer(newId('c'), name, {
+        companyName: l.companyName,
+        phone: l.phone,
+        email: l.email,
+        city: l.city,
+        assigned_to: l.owner_id,
+      });
+      customers.push(c);
+      if (l.business) {
+        contacts.push({
+          id: newId('d'),
+          customer_id: c.id,
+          name: l.name,
+          designation: null,
+          phone: l.phone,
+          email: l.email,
+        });
+      }
+      const from = l.status;
+      Object.assign(l, { status: 'won', converted_customer_id: c.id, next_follow_up: null, updated_at: stamp() });
+      logLead(l.id, 'converted', name, from, 'won');
+      return json(route, 200, c.id);
+    }
+
     // ---- Storage: upload, signed link, and download of visit photos
     const upload = /^\/storage\/v1\/object\/(visit-photos|collection-proofs)\/(.+)$/.exec(url.pathname);
     if (upload && req.method() === 'POST') {
@@ -1119,5 +1368,7 @@ export async function mockSupabase(page: Page): Promise<SupabaseMock> {
     orders: () => orders,
     bills: () => bills,
     collections: () => collections,
+    leads: () => leads,
+    leadActivities: () => leadActivities,
   };
 }

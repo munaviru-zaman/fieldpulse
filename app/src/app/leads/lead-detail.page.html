@@ -1,0 +1,265 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/app/leads" text=""></ion-back-button>
+    </ion-buttons>
+    <ion-title>Lead</ion-title>
+    @if (lead()?.status !== 'won' && lead()) {
+    <ion-buttons slot="end">
+      <ion-button (click)="openEdit()" aria-label="Edit lead">
+        <ion-icon slot="icon-only" name="create-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    }
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="page">
+  <div class="wrap">
+    @if (loading() && !lead()) {
+    <div class="center"><ion-spinner name="crescent"></ion-spinner></div>
+    } @else if (loadError(); as message) {
+    <div class="empty">
+      <p>{{ message }}</p>
+      <ion-button fill="outline" (click)="load()">Try again</ion-button>
+    </div>
+    } @else if (lead(); as l) {
+    <section class="card who" aria-label="Lead">
+      <div class="top">
+        <div>
+          <h1>{{ l.name }}</h1>
+          @if (l.business || l.city) {
+          <p class="sub">{{ l.business }}@if (l.business && l.city) { · }{{ l.city }}</p>
+          }
+        </div>
+        <span class="chip st-{{ l.status }}">{{ stageLabel[l.status] }}</span>
+      </div>
+      <p class="meta">
+        @if (l.source) { {{ l.source }} · }Added {{ when(l.createdAt) }} · {{ l.ownerName ?? 'Not assigned' }}
+      </p>
+      @if (l.notes) {
+      <p class="notes">{{ l.notes }}</p>
+      } @if (l.phone || l.email) {
+      <div class="actions">
+        @if (l.phone) {
+        <a class="act" [href]="'tel:' + l.phone"><ion-icon name="call-outline" aria-hidden="true"></ion-icon>Call</a>
+        } @if (wa(); as n) {
+        <a class="act" [href]="'https://wa.me/' + n" target="_blank" rel="noopener"
+          ><ion-icon name="logo-whatsapp" aria-hidden="true"></ion-icon>WhatsApp</a
+        >
+        } @if (l.email) {
+        <a class="act" [href]="'mailto:' + l.email"
+          ><ion-icon name="mail-outline" aria-hidden="true"></ion-icon>Email</a
+        >
+        }
+      </div>
+      }
+    </section>
+
+    @if (l.status === 'won') {
+    <section class="banner ok" aria-label="Converted">
+      <ion-icon name="checkmark-circle-outline" aria-hidden="true"></ion-icon>
+      <span>Won. This lead is now a customer.</span>
+      @if (l.customerId) {
+      <ion-button size="small" [routerLink]="['/app/customers', l.customerId]">Open customer</ion-button>
+      }
+    </section>
+    } @else if (l.status === 'lost') {
+    <section class="banner bad" aria-label="Lost">
+      <span><strong>Lost:</strong> {{ l.lostReason }}</span>
+      <ion-button size="small" fill="outline" [disabled]="!!busy()" (click)="reopen()">Reopen</ion-button>
+    </section>
+    @if (error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+    } } @else {
+    <section class="card" aria-labelledby="stage-h">
+      <h2 id="stage-h">Stage</h2>
+      <div class="stepper" role="radiogroup" aria-labelledby="stage-h">
+        @for (s of stages; track s; let i = $index) {
+        <button
+          type="button"
+          role="radio"
+          [attr.aria-checked]="l.status === s"
+          [class.on]="l.status === s"
+          [class.past]="i < stageIndex()"
+          [disabled]="!!busy()"
+          (click)="setStage(s)"
+        >
+          {{ stageLabel[s] }}
+        </button>
+        }
+      </div>
+      @if (error(); as message) {
+      <p class="error" role="alert">{{ message }}</p>
+      }
+      <div class="close-row">
+        <ion-button [disabled]="!!busy()" (click)="convert()">
+          @if (busy() === 'convert') {
+          <ion-spinner name="crescent"></ion-spinner>
+          } @else {
+          <ion-icon slot="start" name="person-add-outline"></ion-icon>
+          Convert to customer }
+        </ion-button>
+        <ion-button fill="clear" color="danger" [disabled]="!!busy()" (click)="markLost()">Mark lost</ion-button>
+      </div>
+    </section>
+    } @if (l.status !== 'won' && l.status !== 'lost') {
+    <section class="card" aria-labelledby="deal-h">
+      <div class="row">
+        <h2 id="deal-h">Deal</h2>
+        @if (!dealEditing()) {
+        <ion-button fill="clear" size="small" (click)="editDeal()"
+          >{{ l.dealValue ? 'Change' : 'Add deal value' }}</ion-button
+        >
+        }
+      </div>
+      @if (dealEditing()) {
+      <div class="deal-form">
+        <ion-input
+          label="Deal value (₹)"
+          labelPlacement="stacked"
+          fill="outline"
+          type="number"
+          inputmode="decimal"
+          [ngModel]="dealValue()"
+          (ngModelChange)="setDealValue($event)"
+        ></ion-input>
+        <ion-input
+          label="Expected to close by"
+          labelPlacement="stacked"
+          fill="outline"
+          type="date"
+          [min]="todayIso"
+          [ngModel]="dealClose()"
+          (ngModelChange)="dealClose.set($event ?? ''); dealError.set(null)"
+        ></ion-input>
+        @if (dealError(); as message) {
+        <p class="error" role="alert">{{ message }}</p>
+        }
+        <div class="btns">
+          <ion-button fill="clear" color="medium" (click)="dealEditing.set(false)">Cancel</ion-button>
+          <ion-button [disabled]="busy() === 'deal'" (click)="saveDeal()">Save deal</ion-button>
+        </div>
+      </div>
+      } @else if (l.dealValue) {
+      <p class="deal">
+        <strong class="display">{{ price(l.dealValue) }}</strong>
+        @if (l.expectedClose) {
+        <span>closing by {{ closeDate(l.expectedClose) }}</span>
+        }
+      </p>
+      } @else {
+      <p class="muted">No value yet. Add one before sending a proposal.</p>
+      }
+    </section>
+    } @else if (l.dealValue) {
+    <section class="card" aria-label="Deal">
+      <h2>Deal</h2>
+      <p class="deal"><strong class="display">{{ price(l.dealValue) }}</strong></p>
+    </section>
+    } @if (l.status !== 'won') {
+    <section class="card" aria-labelledby="log-h">
+      <div class="row">
+        <h2 id="log-h">Log a follow-up</h2>
+        @if (l.nextFollowUp && l.status !== 'lost') {
+        <span class="next" [class.late]="l.nextFollowUp < todayIso">Next: {{ day(l.nextFollowUp, todayIso) }}</span>
+        }
+      </div>
+      <div class="choices" role="radiogroup" aria-label="What happened">
+        @for (k of logKinds; track k.kind) {
+        <button
+          type="button"
+          role="radio"
+          [attr.aria-checked]="logKind() === k.kind"
+          [class.on]="logKind() === k.kind"
+          (click)="logKind.set(k.kind); logError.set(null)"
+        >
+          {{ k.label }}
+        </button>
+        }
+      </div>
+      <ion-textarea
+        label="What was said?"
+        labelPlacement="stacked"
+        fill="outline"
+        [autoGrow]="true"
+        [maxlength]="1000"
+        placeholder="e.g. Wants samples of the 5 kg pack"
+        [ngModel]="logText()"
+        (ngModelChange)="logText.set($event ?? ''); logError.set(null)"
+      ></ion-textarea>
+      @if (l.status !== 'lost') {
+      <p class="k" id="next-h">Next follow-up</p>
+      <div class="choices small" role="radiogroup" aria-labelledby="next-h">
+        @for (q of quickDates; track q.iso) {
+        <button
+          type="button"
+          role="radio"
+          [attr.aria-checked]="logNext() === q.iso"
+          [class.on]="logNext() === q.iso"
+          (click)="logNext.set(logNext() === q.iso ? '' : q.iso)"
+        >
+          {{ q.label }}
+        </button>
+        }
+      </div>
+      <ion-input
+        label="Or pick a date"
+        labelPlacement="stacked"
+        fill="outline"
+        type="date"
+        [min]="todayIso"
+        [ngModel]="logNext()"
+        (ngModelChange)="logNext.set($event ?? ''); logError.set(null)"
+      ></ion-input>
+      } @if (logError(); as message) {
+      <p class="error" role="alert">{{ message }}</p>
+      }
+      <ion-button expand="block" [disabled]="busy() === 'log'" (click)="saveLog()">Save to timeline</ion-button>
+    </section>
+    }
+
+    <section class="card" aria-labelledby="tl-h">
+      <h2 id="tl-h">Timeline</h2>
+      <ol class="timeline" aria-label="Timeline">
+        @for (a of activities(); track a.id) {
+        <li class="k-{{ a.kind }}">
+          <span class="dot"><ion-icon [name]="icon(a.kind)" aria-hidden="true"></ion-icon></span>
+          <div>
+            <p class="what">{{ describe(a) }}</p>
+            @if (detail(a); as d) {
+            <p class="body">{{ d }}</p>
+            }
+            <time [attr.datetime]="a.createdAt">{{ when(a.createdAt) }}</time>
+          </div>
+        </li>
+        }
+      </ol>
+    </section>
+    }
+  </div>
+
+  <ion-modal [isOpen]="editOpen()" (didDismiss)="editOpen.set(false)">
+    <ng-template>
+      <ion-header>
+        <ion-toolbar>
+          <ion-title>Edit lead</ion-title>
+          <ion-buttons slot="end">
+            <ion-button (click)="editOpen.set(false)" aria-label="Close">
+              <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+            </ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+      <ion-content class="ion-padding">
+        <app-lead-form
+          [lead]="lead()"
+          [owners]="owners()"
+          [busy]="editBusy()"
+          [error]="editError()"
+          (saved)="saveEdit($event)"
+        ></app-lead-form>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+</ion-content>

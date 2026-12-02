@@ -1,0 +1,35 @@
+// Lead stage chips, shared by the list and detail pages.
+.chip {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.st-new {
+  background: var(--fp-neutral-soft);
+  color: var(--fp-muted);
+}
+
+.st-contacted,
+.st-qualified {
+  background: var(--fp-tint);
+  color: var(--fp-pressed);
+}
+
+.st-proposal,
+.st-negotiation {
+  background: var(--fp-warn-soft);
+  color: var(--fp-warn);
+}
+
+.st-won {
+  background: var(--fp-ok-soft);
+  color: var(--fp-ok);
+}
+
+.st-lost {
+  background: var(--fp-bad-soft);
+  color: var(--fp-bad);
+}

@@ -1,6 +1,6 @@
 # FieldPulse â€” Plan (v1)
 
-> Status: **Building v1.** Steps 0-9 done (proven in the browser; Android build still to do). Indigo & Marigold design applied. Next: step 10 (leads). Real Supabase setup: docs/supabase-setup.md. Add notes inline (e.g. `> NOTE: ...`).
+> Status: **Building v1.** Steps 0-10 done (proven in the browser; Android build still to do). Indigo & Marigold design applied. Next: step 11 (settings and customisation). Real Supabase setup: docs/supabase-setup.md. Add notes inline (e.g. `> NOTE: ...`).
 
 ## 1. What FieldPulse is
 
