@@ -14,6 +14,13 @@
       <p class="sub">{{ profile()?.companyName }}</p>
     </div>
 
+    @if (open(); as v) {
+    <a class="in-shop" [routerLink]="['/app/customers', v.customerId]">
+      <span class="dot" aria-hidden="true"></span>
+      <span><strong>Checked in at {{ v.customerName }}</strong> since {{ clock(v.checkInAt) }}. Tap to check out.</span>
+    </a>
+    }
+
     <app-day-stepper [date]="date()" (dateChange)="changeDate($event)"></app-day-stepper>
 
     @if (loading() && !plan()) {
@@ -24,19 +31,25 @@
       <ion-button fill="outline" (click)="load()">Try again</ion-button>
     </div>
     } @else {
-    <p class="summary">{{ summary() }}</p>
+    <p class="summary">
+      {{ summary() }} @if (plan()?.stops?.length) {
+      <span class="done-count">· {{ doneCount() }} done</span>
+      }
+    </p>
 
     @if (plan(); as p) { @if (p.note) {
     <aside class="note" aria-label="Note from your manager">{{ p.note }}</aside>
     }
     <ol class="route" aria-label="Route">
       @for (s of p.stops; track s.customerId; let i = $index) {
-      <li class="stop">
+      <li class="stop" [class.is-done]="status(s) === 'done'">
         <a class="main" [routerLink]="['/app/customers', s.customerId]">
           <span class="num" aria-hidden="true">{{ i + 1 }}</span>
           <span class="info">
             <strong>{{ s.name }}</strong>
-            @if (place(s); as where) {
+            @if (status(s); as st) {
+            <em class="state" [class.here]="st === 'here'">{{ st === 'here' ? 'Checked in' : 'Visited' }}</em>
+            } @if (place(s); as where) {
             <span>{{ where }}</span>
             }
           </span>
@@ -69,6 +82,8 @@
       }
       <ion-button fill="clear" routerLink="/app/customers">My customers</ion-button>
     </div>
+    } @if (dayVisits().length) {
+    <ion-button fill="clear" routerLink="/app/route">See my route for the day</ion-button>
     } }
   </div>
 </ion-content>

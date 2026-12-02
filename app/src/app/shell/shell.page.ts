@@ -21,6 +21,7 @@ import {
   cubeOutline,
   funnelOutline,
   gridOutline,
+  locationOutline,
   logOutOutline,
   mapOutline,
   peopleOutline,
@@ -84,6 +85,7 @@ export class ShellPage {
       settingsOutline,
       todayOutline,
       logOutOutline,
+      locationOutline,
     });
   }
 

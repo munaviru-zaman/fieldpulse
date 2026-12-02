@@ -63,6 +63,7 @@ test('admin invites a rep, the rep sets a password and signs in', async ({ page 
   // She can sign in normally afterwards.
   await page.getByRole('button', { name: 'menu' }).click();
   await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL(/\/login$/); // let sign-out finish before reloading the page
   await signIn(page, 'priya@acme.test', 'priya-pass-1');
   await expect(page).toHaveURL(/\/app\/rep$/);
 });

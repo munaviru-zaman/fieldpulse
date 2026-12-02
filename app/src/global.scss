@@ -34,29 +34,48 @@
 
 /* Light theme only in v1; dark mode can come later with its own token values. */
 
-/* FieldPulse brand tokens */
+/* FieldPulse brand tokens: 60% Tahini Cream, 30% Thunder Navy, 10% Tangerine Blitz.
+   Navy carries buttons and text (white on navy is easy to read); tangerine is the accent only,
+   with navy text on it, because white text on #FF6216 is too faint for small type. */
 :root {
   --ion-font-family: 'Inter', 'Segoe UI', Roboto, system-ui, -apple-system, sans-serif;
 
-  --ion-color-primary: #0f766e;
-  --ion-color-primary-rgb: 15, 118, 110;
+  --ion-color-primary: #262b45;
+  --ion-color-primary-rgb: 38, 43, 69;
   --ion-color-primary-contrast: #ffffff;
   --ion-color-primary-contrast-rgb: 255, 255, 255;
-  --ion-color-primary-shade: #0d6861;
-  --ion-color-primary-tint: #27847c;
+  --ion-color-primary-shade: #21263d;
+  --ion-color-primary-tint: #3c4058;
 
-  --ion-text-color: #1c1f23;
-  --ion-background-color: #ffffff;
+  --ion-color-secondary: #ff6216;
+  --ion-color-secondary-rgb: 255, 98, 22;
+  --ion-color-secondary-contrast: #262b45;
+  --ion-color-secondary-contrast-rgb: 38, 43, 69;
+  --ion-color-secondary-shade: #e05613;
+  --ion-color-secondary-tint: #ff722d;
 
-  --fp-canvas: #f6f7f5;
-  --fp-sidebar: #fbfbfa;
-  --fp-line: #e4e6e2;
-  --fp-muted: #5f6661;
-  --fp-faint: #9aa09b;
-  --fp-teal-soft: #e3f2f0;
+  --ion-text-color: #1f2233;
+  --ion-background-color: #fffdf9;
+
+  --fp-canvas: #f3ebdd;
+  --fp-sidebar: #f8f2e8;
+  --fp-line: #e3d8c5;
+  --fp-muted: #625b4f;
+  --fp-faint: #9a9284;
+  --fp-card: #fffdf9;
+  --fp-accent: #ff6216;
+  --fp-accent-soft: #ffe4d4;
 }
 
-/* Shared logo: a teal pulse mark + wordmark */
+/* Field outlines and focus rings in navy, not Ionic's default green/blue. */
+ion-input,
+ion-textarea,
+ion-select {
+  --highlight-color-focused: var(--ion-color-primary);
+  --highlight-color-valid: var(--ion-color-primary);
+}
+
+/* Shared logo: a navy pulse mark on tangerine + wordmark */
 .brand {
   display: flex;
   align-items: center;
@@ -68,9 +87,9 @@
   height: 32px;
   border-radius: 9px;
   background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12h4l2.5-6 5 12 2.5-6h4'/%3E%3C/svg%3E")
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23262b45' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12h4l2.5-6 5 12 2.5-6h4'/%3E%3C/svg%3E")
       center / 20px no-repeat,
-    var(--ion-color-primary);
+    var(--fp-accent);
   flex: none;
 }
 

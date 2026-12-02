@@ -79,6 +79,20 @@ export const routes: Routes = [
         canActivate: [roleGuard('admin', 'manager')],
         loadComponent: () => import('./plans/plan-editor.page').then((m) => m.PlanEditorPage),
       },
+      {
+        path: 'visits',
+        canActivate: [roleGuard('admin', 'manager')],
+        loadComponent: () => import('./visits/visits.page').then((m) => m.VisitsPage),
+      },
+      {
+        path: 'visits/:repId/:date',
+        canActivate: [roleGuard('admin', 'manager')],
+        loadComponent: () => import('./visits/route.page').then((m) => m.RoutePage),
+      },
+      {
+        path: 'route',
+        loadComponent: () => import('./visits/route.page').then((m) => m.RoutePage),
+      },
       { path: '', pathMatch: 'full', canActivate: [roleHomeGuard], children: [] },
     ],
   },

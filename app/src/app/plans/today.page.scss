@@ -43,7 +43,7 @@ ion-toolbar {
   list-style: none;
   margin: 0;
   padding: 0;
-  background: #fff;
+  background: var(--fp-card);
   border: 1px solid var(--fp-line);
   border-radius: 14px;
   overflow: hidden;
@@ -76,8 +76,8 @@ ion-toolbar {
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  background: var(--ion-color-primary);
-  color: #fff;
+  background: var(--fp-accent);
+  color: var(--ion-color-primary);
   font-weight: 700;
   font-size: 0.9rem;
 }
@@ -113,13 +113,13 @@ ion-toolbar {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: var(--fp-teal-soft);
+  background: var(--fp-accent-soft);
   color: var(--ion-color-primary);
   font-size: 1.2rem;
 }
 
 .card {
-  background: #fff;
+  background: var(--fp-card);
   border: 1px solid var(--fp-line);
   border-radius: 14px;
   padding: 16px;
@@ -145,4 +145,46 @@ ion-toolbar {
   padding: 20px;
   text-align: center;
   color: var(--fp-muted);
+}
+
+.in-shop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--ion-color-primary);
+  color: #fff;
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+
+.dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--fp-accent);
+  box-shadow: 0 0 0 4px rgba(255, 98, 22, 0.3);
+}
+
+.done-count {
+  color: var(--fp-muted);
+  font-weight: 500;
+}
+
+.state {
+  font-style: normal;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--fp-muted);
+
+  &.here {
+    color: #a33a00;
+  }
+}
+
+.is-done .num {
+  background: var(--ion-color-primary);
+  color: #fff;
 }

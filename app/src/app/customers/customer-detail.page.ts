@@ -35,6 +35,7 @@ import {
 import { AuthService } from '../core/auth.service';
 import type { TeamMember } from '../team/team.service';
 import { TeamService } from '../team/team.service';
+import { VisitPanelComponent } from '../visits/visit-panel.component';
 
 import { CustomerFormComponent } from './customer-form.component';
 import type { Contact, Customer, CustomerInput } from './customers.service';
@@ -65,6 +66,7 @@ const blank = (v: string) => (v.trim() === '' ? null : v.trim());
     IonSpinner,
     IonText,
     CustomerFormComponent,
+    VisitPanelComponent,
   ],
 })
 export class CustomerDetailPage {

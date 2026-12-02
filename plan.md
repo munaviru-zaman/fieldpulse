@@ -1,6 +1,6 @@
 # FieldPulse â€” Plan (v1)
 
-> Status: **Building v1.** Steps 0-6 done. Next: step 7 (visits: GPS check-in/out). Real Supabase setup: docs/supabase-setup.md. Add notes inline (e.g. `> NOTE: ...`).
+> Status: **Building v1.** Steps 0-7 done (step 7 proven in the browser; Android build still to do). Next: step 8 (orders). Real Supabase setup: docs/supabase-setup.md. Add notes inline (e.g. `> NOTE: ...`).
 
 ## 1. What FieldPulse is
 

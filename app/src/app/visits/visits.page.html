@@ -1,0 +1,44 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
+    <ion-title>Visits</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="page">
+  <div class="wrap">
+    <app-day-stepper [date]="date()" (dateChange)="changeDate($event)"></app-day-stepper>
+
+    @if (loading() && !team().length) {
+    <div class="center"><ion-spinner name="crescent"></ion-spinner></div>
+    } @else if (loadError(); as message) {
+    <div class="empty">
+      <p>{{ message }}</p>
+      <ion-button fill="outline" (click)="load()">Try again</ion-button>
+    </div>
+    } @else if (!reps().length) {
+    <div class="empty"><p>No field reps in your team yet.</p></div>
+    } @else {
+    <p class="summary">{{ active() }} of {{ reps().length }} reps made visits</p>
+    <ion-list class="rows" lines="full" aria-label="Reps">
+      @for (rep of reps(); track rep.userId) {
+      <ion-item [routerLink]="['/app/visits', rep.userId, date()]" detail>
+        <ion-label>
+          <h2>{{ rep.fullName || rep.email }}</h2>
+          <p>{{ line(rep.userId) }}</p>
+        </ion-label>
+        @if (inShop(rep.userId)) {
+        <span slot="end" class="chip live">In a shop</span>
+        } @if (count(rep.userId); as n) {
+        <span slot="end" class="chip done">{{ n }} {{ n === 1 ? 'visit' : 'visits' }}</span>
+        } @else {
+        <span slot="end" class="chip none">No visits</span>
+        }
+      </ion-item>
+      }
+    </ion-list>
+    }
+  </div>
+</ion-content>

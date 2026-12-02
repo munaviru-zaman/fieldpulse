@@ -1,0 +1,151 @@
+<section class="card visit" aria-label="Visit">
+  @if (loading() && !open() && !history().length) {
+    <div class="center"><ion-spinner name="crescent"></ion-spinner></div>
+  } @else if (openHere(); as v) {
+    <div class="status here">
+      <span class="dot" aria-hidden="true"></span>
+      <div>
+        <strong>Checked in at {{ clock(v.checkInAt) }}</strong>
+        <span>{{ since(v.checkInAt, null) }} so far</span>
+      </div>
+    </div>
+    <ion-button expand="block" color="secondary" (click)="openSheet()">
+      <ion-icon slot="start" name="log-out-outline"></ion-icon>
+      Check out
+    </ion-button>
+  } @else if (openElsewhere(); as v) {
+    <p class="status">
+      You are checked in at <a [routerLink]="['/app/customers', v.customerId]">{{ v.customerName }}</a>. Check out there
+      before starting a new visit.
+    </p>
+  } @else {
+    <ion-button expand="block" [disabled]="busy()" (click)="checkIn()">
+      @if (busy()) {
+        <ion-spinner name="crescent"></ion-spinner>
+      } @else {
+        <ion-icon slot="start" name="log-in-outline"></ion-icon>
+        Check in here
+      }
+    </ion-button>
+    <p class="hint">
+      <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
+      Your location is saved with the check-in, only at that moment.
+    </p>
+  }
+  @if (error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+  }
+</section>
+
+@if (history().length) {
+  <section class="history">
+    <h2>Recent visits</h2>
+    <ol class="rows" aria-label="Recent visits">
+      @for (v of history(); track v.id) {
+        <li>
+          <div class="when">
+            <strong>{{ visitDate(v) }}</strong>
+            <span>{{ clock(v.checkInAt) }}–{{ clock(v.checkOutAt!) }}</span>
+          </div>
+          <div class="what">
+            <span class="outcome">{{ v.outcome }}</span>
+            @if (showRep() && v.repName) {
+              <span class="by">by {{ v.repName }}</span>
+            }
+            @if (v.notes) {
+              <p>{{ v.notes }}</p>
+            }
+            @if (distance(v); as d) {
+              <span class="dist" [class.far]="d.far">{{ d.text }} from the shop pin</span>
+            }
+          </div>
+          @if (photos()[v.id]; as src) {
+            <a
+              class="thumb"
+              [href]="src"
+              target="_blank"
+              rel="noopener"
+              [attr.aria-label]="'Photo from ' + visitDate(v)"
+            >
+              <img [src]="src" alt="" />
+            </a>
+          }
+        </li>
+      }
+    </ol>
+  </section>
+}
+
+<ion-modal [isOpen]="sheetOpen()" (didDismiss)="sheetOpen.set(false)">
+  <ng-template>
+    <ion-header>
+      <ion-toolbar>
+        <ion-title>Check out</ion-title>
+        <ion-buttons slot="end">
+          <ion-button (click)="sheetOpen.set(false)" aria-label="Close">
+            <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+          </ion-button>
+        </ion-buttons>
+      </ion-toolbar>
+    </ion-header>
+    <ion-content class="ion-padding">
+      <div class="sheet">
+        <h3 id="outcome-label">How did it go?</h3>
+        <div class="choices" role="radiogroup" aria-labelledby="outcome-label">
+          @for (o of outcomes; track o) {
+            <button
+              type="button"
+              role="radio"
+              [attr.aria-checked]="outcome() === o"
+              [class.on]="outcome() === o"
+              (click)="outcome.set(o)"
+            >
+              {{ o }}
+            </button>
+          }
+        </div>
+
+        <ion-textarea
+          label="Notes"
+          labelPlacement="stacked"
+          fill="outline"
+          [autoGrow]="true"
+          [maxlength]="2000"
+          placeholder="What was discussed, next steps"
+          [ngModel]="notes()"
+          (ngModelChange)="notes.set($event ?? '')"
+        ></ion-textarea>
+
+        <div class="photo">
+          @if (photoPreview(); as src) {
+            <img [src]="src" alt="Photo to attach" />
+            <ion-button fill="clear" color="danger" size="small" (click)="clearPhoto()">Remove photo</ion-button>
+          } @else {
+            <label class="take">
+              <ion-icon name="camera-outline" aria-hidden="true"></ion-icon>
+              <span>Add a photo (shelf, display, bill)</span>
+              <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                aria-label="Visit photo"
+                (change)="onPhoto($event)"
+              />
+            </label>
+          }
+        </div>
+
+        @if (sheetError(); as message) {
+          <p class="error" role="alert">{{ message }}</p>
+        }
+        <ion-button expand="block" color="secondary" [disabled]="busy()" (click)="checkOut()">
+          @if (busy()) {
+            <ion-spinner name="crescent"></ion-spinner>
+          } @else {
+            Finish visit
+          }
+        </ion-button>
+      </div>
+    </ion-content>
+  </ng-template>
+</ion-modal>

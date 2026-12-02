@@ -250,6 +250,25 @@ export interface FakePlan {
   customerIds: string[];
 }
 
+export interface FakeVisit {
+  id: string;
+  companyName: string;
+  rep_id: string;
+  customer_id: string;
+  plan_item_id: string | null;
+  check_in_at: string;
+  check_in_lat: number | null;
+  check_in_lng: number | null;
+  check_in_accuracy: number | null;
+  check_out_at: string | null;
+  outcome: string | null;
+  notes: string | null;
+  photo_path: string | null;
+}
+
+const localDate = (d = new Date()) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
 export interface SupabaseMock {
   /** The link an invited person would get in their email. */
   inviteLink(email: string): string;
@@ -258,6 +277,9 @@ export interface SupabaseMock {
   contacts(): FakeContact[];
   products(): FakeProduct[];
   plans(): FakePlan[];
+  visits(): FakeVisit[];
+  /** Uploaded files by storage path. */
+  files(): Map<string, Buffer>;
 }
 
 const RLS_ERROR = { code: '42501', message: 'new row violates row-level security policy' };
@@ -279,6 +301,8 @@ export async function mockSupabase(page: Page): Promise<SupabaseMock> {
   ];
   const products: FakeProduct[] = Object.values(PRODUCTS).map((p) => ({ ...p }));
   const plans: FakePlan[] = [];
+  const visits: FakeVisit[] = [];
+  const files = new Map<string, Buffer>();
   let seq = 100;
   const newId = (prefix: string) => `${prefix}0000000-0000-4000-8000-${String(seq++).padStart(12, '0')}`;
 
@@ -620,6 +644,114 @@ export async function mockSupabase(page: Page): Promise<SupabaseMock> {
       return json(route, 200, plan.id);
     }
 
+    // ---- Visits (visibility mirrors the RLS policy; writes only through check_in / check_out)
+    if (url.pathname === '/rest/v1/visits') {
+      if (!me) return json(route, 401, { message: 'JWT required' });
+      let rows = visits.filter((v) => v.companyName === me.companyName && (v.rep_id === me.id || canPlanFor(v.rep_id)));
+      const eq = (key: string) => url.searchParams.get(key)?.replace('eq.', '');
+      if (eq('rep_id')) rows = rows.filter((v) => v.rep_id === eq('rep_id'));
+      if (eq('customer_id')) rows = rows.filter((v) => v.customer_id === eq('customer_id'));
+      if (url.searchParams.get('check_out_at') === 'is.null') rows = rows.filter((v) => !v.check_out_at);
+      for (const f of url.searchParams.getAll('check_in_at')) {
+        const [op, ...rest] = f.split('.');
+        const at = rest.join('.');
+        rows = rows.filter((v) => (op === 'gte' ? v.check_in_at >= at : op === 'lt' ? v.check_in_at < at : true));
+      }
+      rows.sort((a, b) => a.check_in_at.localeCompare(b.check_in_at));
+      if (url.searchParams.get('order') === 'check_in_at.desc') rows.reverse();
+      const limit = Number(url.searchParams.get('limit') ?? 0);
+      if (limit) rows = rows.slice(0, limit);
+      return reply(
+        rows.map(({ companyName, ...v }) => {
+          void companyName;
+          const c = customers.find((x) => x.id === v.customer_id);
+          return {
+            ...v,
+            customers: c ? { name: c.name, lat: c.lat, lng: c.lng } : null,
+            profiles: { full_name: byId(v.rep_id)?.fullName ?? '' },
+          };
+        }),
+      );
+    }
+
+    if (url.pathname === '/rest/v1/rpc/check_in') {
+      const body = req.postDataJSON() as {
+        p_customer: string;
+        p_lat: number | null;
+        p_lng: number | null;
+        p_accuracy: number | null;
+      };
+      const customer = customers.find((c) => c.id === body.p_customer && visible(c));
+      if (!me || !customer) return json(route, 400, { message: 'customer not found' });
+      const open = visits.find((v) => v.rep_id === me.id && !v.check_out_at);
+      if (open) {
+        const name = customers.find((c) => c.id === open.customer_id)?.name;
+        return json(route, 400, { message: `already checked in at ${name}` });
+      }
+      const plan = plans.find((p) => p.rep_id === me.id && p.plan_date === localDate());
+      const v: FakeVisit = {
+        id: newId('a'),
+        companyName: me.companyName,
+        rep_id: me.id,
+        customer_id: customer.id,
+        plan_item_id: plan?.customerIds.includes(customer.id) ? `${plan.id}-${customer.id}` : null,
+        check_in_at: new Date().toISOString(),
+        check_in_lat: body.p_lat,
+        check_in_lng: body.p_lng,
+        check_in_accuracy: body.p_accuracy,
+        check_out_at: null,
+        outcome: null,
+        notes: null,
+        photo_path: null,
+      };
+      visits.push(v);
+      return json(route, 200, v.id);
+    }
+
+    if (url.pathname === '/rest/v1/rpc/check_out') {
+      const body = req.postDataJSON() as {
+        p_visit: string;
+        p_outcome: string;
+        p_notes: string | null;
+        p_photo_path: string | null;
+      };
+      const v = visits.find((x) => x.id === body.p_visit && x.rep_id === me?.id && !x.check_out_at);
+      if (!v) return json(route, 400, { message: 'no open visit to check out of' });
+      if (!body.p_outcome?.trim()) return json(route, 400, { message: 'choose an outcome' });
+      Object.assign(v, {
+        check_out_at: new Date().toISOString(),
+        outcome: body.p_outcome,
+        notes: body.p_notes,
+        photo_path: body.p_photo_path,
+      });
+      return route.fulfill({ status: 204, headers: CORS });
+    }
+
+    // ---- Storage: upload, signed link, and download of visit photos
+    const upload = /^\/storage\/v1\/object\/visit-photos\/(.+)$/.exec(url.pathname);
+    if (upload && req.method() === 'POST') {
+      const path = decodeURIComponent(upload[1] ?? '');
+      if (!me || !path.startsWith(`company-${me.companyName}/${me.id}/`)) {
+        return json(route, 403, { statusCode: '403', error: 'Unauthorized', message: RLS_ERROR.message });
+      }
+      // supabase-js wraps the file in multipart form data; keep just the JPEG bytes.
+      const raw = req.postDataBuffer() ?? Buffer.alloc(0);
+      const start = raw.indexOf(Buffer.from([0xff, 0xd8, 0xff]));
+      const end = raw.lastIndexOf(Buffer.from([0xff, 0xd9]));
+      files.set(path, start >= 0 && end > start ? raw.subarray(start, end + 2) : raw);
+      return json(route, 200, { Id: path, Key: `visit-photos/${path}` });
+    }
+    const sign = /^\/storage\/v1\/object\/sign\/visit-photos\/(.+)$/.exec(url.pathname);
+    if (sign && req.method() === 'POST') {
+      const path = decodeURIComponent(sign[1] ?? '');
+      return json(route, 200, { signedURL: `/object/sign/visit-photos/${path}?token=fake` });
+    }
+    if (sign && req.method() === 'GET') {
+      const body = files.get(decodeURIComponent(sign[1] ?? ''));
+      if (!body) return json(route, 404, { message: 'not found' });
+      return route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'image/jpeg' }, body });
+    }
+
     return json(route, 404, { message: `not mocked: ${req.method()} ${url.pathname}` });
   });
 
@@ -635,5 +767,7 @@ export async function mockSupabase(page: Page): Promise<SupabaseMock> {
     contacts: () => contacts,
     products: () => products,
     plans: () => plans,
+    visits: () => visits,
+    files: () => files,
   };
 }

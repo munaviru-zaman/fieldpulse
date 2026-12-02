@@ -1,0 +1,96 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      @if (fromList) {
+      <ion-back-button [defaultHref]="backHref()" text=""></ion-back-button>
+      } @else {
+      <ion-menu-button></ion-menu-button>
+      }
+    </ion-buttons>
+    <ion-title>{{ name() }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="page">
+  <div class="wrap">
+    <app-day-stepper [date]="date()" (dateChange)="changeDate($event)"></app-day-stepper>
+
+    @if (loading() && !list().length) {
+    <div class="center"><ion-spinner name="crescent"></ion-spinner></div>
+    } @else if (loadError(); as message) {
+    <div class="empty">
+      <p>{{ message }}</p>
+      <ion-button fill="outline" (click)="load()">Try again</ion-button>
+    </div>
+    } @else if (summary(); as s) {
+    <section class="stats" aria-label="Day summary">
+      <div>
+        <strong>{{ s.visits }}</strong>
+        <span>{{ s.visits === 1 ? 'visit' : 'visits' }}</span>
+      </div>
+      @if (s.planned) {
+      <div>
+        <strong>{{ s.planned }}</strong>
+        <span>planned done</span>
+      </div>
+      }
+      <div class="wide">
+        <strong>{{ s.span }}</strong>
+        <span>in the field</span>
+      </div>
+    </section>
+    @if (s.far || s.noGps) {
+    <p class="flag" role="note">
+      @if (s.far) { {{ s.far }} check-in{{ s.far === 1 ? ' was' : 's were' }} more than 300 m from the shop pin. } @if
+      (s.noGps) { {{ s.noGps }} without location. }
+    </p>
+    } @if (mapLink(); as href) {
+    <ion-button expand="block" fill="outline" [href]="href" target="_blank" rel="noopener">
+      <ion-icon slot="start" name="map-outline"></ion-icon>
+      Open route in Google Maps
+    </ion-button>
+    }
+
+    <ol class="timeline" aria-label="Visits in order">
+      @for (v of list(); track v.id; let i = $index) {
+      <li>
+        <span class="num" aria-hidden="true">{{ i + 1 }}</span>
+        <div class="body">
+          <div class="top">
+            <a [routerLink]="['/app/customers', v.customerId]">{{ v.customerName }}</a>
+            <span class="time">{{ clock(v.checkInAt) }}–{{ v.checkOutAt ? clock(v.checkOutAt) : 'now' }}</span>
+          </div>
+          <div class="tags">
+            @if (v.outcome) {
+            <span class="tag">{{ v.outcome }}</span>
+            } @else {
+            <span class="tag live">In the shop · {{ since(v.checkInAt, null) }}</span>
+            } @if (!v.planned) {
+            <span class="tag muted">Not on plan</span>
+            } @if (distance(v); as d) {
+            <span class="tag" [class.far]="d.far">{{ d.text }} from pin</span>
+            } @else if (!v.checkIn) {
+            <span class="tag far">No location</span>
+            }
+          </div>
+          @if (v.notes) {
+          <p>{{ v.notes }}</p>
+          } @if (photos()[v.id]; as src) {
+          <a class="thumb" [href]="src" target="_blank" rel="noopener" [attr.aria-label]="'Photo at ' + v.customerName">
+            <img [src]="src" alt="" />
+          </a>
+          }
+        </div>
+      </li>
+      }
+    </ol>
+    } @else {
+    <div class="empty">
+      <p>No visits on this day.</p>
+      @if (isMe) {
+      <ion-button fill="outline" routerLink="/app/rep">See today's plan</ion-button>
+      }
+    </div>
+    }
+  </div>
+</ion-content>
