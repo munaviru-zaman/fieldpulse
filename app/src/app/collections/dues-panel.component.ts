@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import type { OnInit } from '@angular/core';
 import { IonButton, IonSpinner, ToastController } from '@ionic/angular';
 
+import { SettingsService } from '../core/settings.service';
 import type { Customer } from '../customers/customers.service';
 import { today } from '../plans/dates';
 import { formatPrice } from '../products/products.service';
@@ -24,6 +25,7 @@ export class DuesPanelComponent implements OnInit {
   private readonly visits = inject(VisitsService);
   private readonly toasts = inject(ToastController);
 
+  private readonly settingsSvc = inject(SettingsService);
   readonly customer = input.required<Customer>();
 
   readonly bills = signal<Bill[]>([]);
@@ -77,7 +79,7 @@ export class DuesPanelComponent implements OnInit {
   async onSaved(e: { amount: number }): Promise<void> {
     this.collecting.set(null);
     const t = await this.toasts.create({
-      message: `Collected ${formatPrice(e.amount)}. Waiting for approval.`,
+      message: `Collected ${formatPrice(e.amount)}. ${this.settingsSvc.settings().rules.collectionsNeedApproval ? 'Waiting for approval.' : 'Bill updated.'}`,
       duration: 2500,
       color: 'dark',
     });

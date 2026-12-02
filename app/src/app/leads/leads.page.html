@@ -69,7 +69,7 @@
             <span class="sub">{{ l.business }}@if (l.business && l.city) { · }{{ l.city }}</span>
             }
             <span class="meta">
-              <span class="chip st-{{ l.status }}">{{ stageLabel[l.status] }}</span>
+              <span class="chip st-{{ l.status }}">{{ stageLabel()[l.status] }}</span>
               @if (followUp(l); as f) {
               <span class="fu fu-{{ f }}">{{ f === 'today' ? 'Follow up today' : 'Follow-up overdue' }}</span>
               } @else if (l.nextFollowUp && filter() === 'open') {

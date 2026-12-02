@@ -18,11 +18,15 @@ import {
 import { addIcons } from 'ionicons';
 import { cameraOutline, cartOutline, closeOutline, locationOutline, logInOutline, logOutOutline } from 'ionicons/icons';
 
+import { CustomFieldsComponent, CustomValuesComponent } from '../core/custom-fields.component';
+import type { CustomValues } from '../core/settings';
+import { cleanCustom, customProblem } from '../core/settings';
+import { SettingsService } from '../core/settings.service';
 import type { Customer } from '../customers/customers.service';
 
 import { currentPosition, distanceMeters, FAR_FROM_SHOP_M, formatDistance } from './geo';
 import type { Visit } from './visits.service';
-import { clockTime, duration, OUTCOMES, shrinkPhoto, VisitsService } from './visits.service';
+import { clockTime, duration, shrinkPhoto, VisitsService } from './visits.service';
 
 /** Check in / check out at this customer, and its recent visits. Sits on the customer page. */
 @Component({
@@ -31,6 +35,8 @@ import { clockTime, duration, OUTCOMES, shrinkPhoto, VisitsService } from './vis
   styleUrls: ['visit-panel.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    CustomFieldsComponent,
+    CustomValuesComponent,
     FormsModule,
     RouterLink,
     IonButton,
@@ -70,7 +76,11 @@ export class VisitPanelComponent implements OnInit {
   });
 
   // Check-out sheet
-  readonly outcomes = OUTCOMES;
+  readonly settings = inject(SettingsService).settings;
+  readonly outcomes = computed(() => this.settings().lists.visitOutcomes);
+  readonly photoRequired = computed(() => this.settings().rules.visitPhotoRequired);
+  readonly customFields = computed(() => this.settings().customFields.visits);
+  readonly custom = signal<CustomValues>({});
   readonly sheetOpen = signal(false);
   readonly outcome = signal<string | null>(null);
   readonly notes = signal('');
@@ -141,6 +151,7 @@ export class VisitPanelComponent implements OnInit {
   openSheet(): void {
     this.outcome.set(null);
     this.notes.set('');
+    this.custom.set({});
     this.clearPhoto();
     this.sheetError.set(null);
     this.sheetOpen.set(true);
@@ -174,12 +185,26 @@ export class VisitPanelComponent implements OnInit {
       this.sheetError.set('Choose how the visit went.');
       return;
     }
+    if (this.photoRequired() && !this.photo()) {
+      this.sheetError.set('Your company needs a photo for every visit. Add one.');
+      return;
+    }
+    const problem = customProblem(this.customFields(), this.custom());
+    if (problem) {
+      this.sheetError.set(problem);
+      return;
+    }
     this.busy.set(true);
     this.sheetError.set(null);
     const where = await currentPosition();
     const error = await this.visits.checkOut(
       v.id,
-      { outcome, notes: this.notes().trim() || null, photo: this.photo() },
+      {
+        outcome,
+        notes: this.notes().trim() || null,
+        photo: this.photo(),
+        custom: this.customFields().length ? cleanCustom(this.customFields(), this.custom()) : null,
+      },
       'point' in where ? where.point : null,
     );
     this.busy.set(false);

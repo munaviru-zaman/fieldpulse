@@ -1,6 +1,8 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import type { AuthError, Session } from '@supabase/supabase-js';
 
+import type { CompanySettings } from './settings';
+import { readSettings } from './settings';
 import { SUPABASE } from './supabase';
 
 export type AppRole = 'admin' | 'manager' | 'rep';
@@ -12,6 +14,7 @@ export interface Profile {
   role: AppRole;
   fullName: string;
   email: string | null;
+  settings: CompanySettings;
 }
 
 export interface SignUpInput {
@@ -29,7 +32,7 @@ interface ProfileRow {
   role: AppRole;
   full_name: string;
   email: string | null;
-  companies: { name: string } | null;
+  companies: { name: string; tax_label?: string | null; settings?: unknown } | null;
 }
 
 const ROLE_HOME: Record<AppRole, string> = {
@@ -124,6 +127,12 @@ export class AuthService {
     });
   }
 
+  /** Puts freshly saved settings into the signed-in profile, so every page uses them at once. */
+  applySettings(settings: CompanySettings): void {
+    const p = this.profileState();
+    if (p) this.profileState.set({ ...p, settings });
+  }
+
   private async loadProfile(session: Session | null): Promise<Profile | null> {
     if (!session) {
       this.profileState.set(null);
@@ -131,7 +140,7 @@ export class AuthService {
     }
     const { data, error } = await this.supabase
       .from('profiles')
-      .select('user_id, company_id, role, full_name, email, companies(name)')
+      .select('user_id, company_id, role, full_name, email, companies(name, tax_label, settings)')
       .eq('user_id', session.user.id)
       .eq('active', true)
       .maybeSingle<ProfileRow>();
@@ -149,6 +158,7 @@ function toProfile(row: ProfileRow): Profile {
     role: row.role,
     fullName: row.full_name,
     email: row.email,
+    settings: readSettings(row.companies?.settings, row.companies?.tax_label),
   };
 }
 

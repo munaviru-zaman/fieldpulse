@@ -19,6 +19,7 @@ import { addIcons } from 'ionicons';
 import { cloudUploadOutline, imageOutline } from 'ionicons/icons';
 
 import { AuthService } from '../core/auth.service';
+import { SettingsService } from '../core/settings.service';
 import { today } from '../plans/dates';
 import { formatPrice } from '../products/products.service';
 
@@ -63,6 +64,7 @@ export class CollectionsPage {
   private readonly toasts = inject(ToastController);
 
   /** Reviewers start on what needs their approval; reps start on what is due. */
+  private readonly settingsSvc = inject(SettingsService);
   readonly view = signal<View>(this.auth.role() === 'rep' ? 'dues' : 'pending');
   readonly bills = signal<Bill[]>([]);
   readonly items = signal<Collection[]>([]);
@@ -190,7 +192,9 @@ export class CollectionsPage {
 
   async onSaved(e: { amount: number }): Promise<void> {
     this.collecting.set(null);
-    await this.toast(`Collected ${formatPrice(e.amount)}. Waiting for approval.`);
+    await this.toast(
+      `Collected ${formatPrice(e.amount)}. ${this.settingsSvc.settings().rules.collectionsNeedApproval ? 'Waiting for approval.' : 'Bill updated.'}`,
+    );
     await this.load();
   }
 

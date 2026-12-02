@@ -15,6 +15,7 @@ import {
 } from '@ionic/angular';
 
 import { AuthService } from '../core/auth.service';
+import { SettingsService } from '../core/settings.service';
 import { formatPrice } from '../products/products.service';
 
 import type { Order, OrderStatus } from './orders.service';
@@ -59,6 +60,9 @@ export class OrderDetailPage implements OnInit {
   });
 
   readonly price = formatPrice;
+  private readonly settingsSvc = inject(SettingsService);
+  /** The company's tax name, e.g. GST or VAT. */
+  readonly tax = computed(() => this.settingsSvc.settings().taxLabel);
   readonly label = STATUS_LABEL;
 
   ngOnInit(): void {

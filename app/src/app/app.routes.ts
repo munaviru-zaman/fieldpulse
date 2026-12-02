@@ -1,7 +1,7 @@
 import type { Routes } from '@angular/router';
 
 import { BillImporter } from './collections/bill-importer';
-import { authGuard, guestGuard, roleGuard, roleHomeGuard } from './core/guards';
+import { authGuard, guestGuard, moduleGuard, roleGuard, roleHomeGuard } from './core/guards';
 import { CustomerImporter } from './customers/customer-importer';
 import { ProductImporter } from './products/product-importer';
 
@@ -62,21 +62,29 @@ export const routes: Routes = [
       },
       {
         path: 'collections',
+        canActivate: [moduleGuard('collections')],
         loadComponent: () => import('./collections/collections.page').then((m) => m.CollectionsPage),
       },
       {
         path: 'collections/import',
-        canActivate: [roleGuard('admin')],
+        canActivate: [roleGuard('admin'), moduleGuard('collections')],
         data: { importer: BillImporter },
         loadComponent: () => import('./import/import.page').then((m) => m.ImportPage),
       },
       {
         path: 'leads',
+        canActivate: [moduleGuard('leads')],
         loadComponent: () => import('./leads/leads.page').then((m) => m.LeadsPage),
       },
       {
         path: 'leads/:id',
+        canActivate: [moduleGuard('leads')],
         loadComponent: () => import('./leads/lead-detail.page').then((m) => m.LeadDetailPage),
+      },
+      {
+        path: 'settings',
+        canActivate: [roleGuard('admin')],
+        loadComponent: () => import('./settings/settings.page').then((m) => m.SettingsPage),
       },
       {
         path: 'products',
@@ -114,14 +122,17 @@ export const routes: Routes = [
       },
       {
         path: 'orders',
+        canActivate: [moduleGuard('orders')],
         loadComponent: () => import('./orders/orders.page').then((m) => m.OrdersPage),
       },
       {
         path: 'orders/new',
+        canActivate: [moduleGuard('orders')],
         loadComponent: () => import('./orders/new-order.page').then((m) => m.NewOrderPage),
       },
       {
         path: 'orders/:id',
+        canActivate: [moduleGuard('orders')],
         loadComponent: () => import('./orders/order-detail.page').then((m) => m.OrderDetailPage),
       },
       { path: '', pathMatch: 'full', canActivate: [roleHomeGuard], children: [] },

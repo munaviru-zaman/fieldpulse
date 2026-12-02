@@ -1,21 +1,11 @@
 import { inject, Injectable } from '@angular/core';
 
 import { AuthService } from '../core/auth.service';
+import type { CustomValues } from '../core/settings';
 import { SUPABASE } from '../core/supabase';
 import { addDays } from '../plans/dates';
 
 import type { GeoPoint } from './geo';
-
-/** Fixed in v1; Settings (step 13) will let each company edit this list. */
-export const OUTCOMES = [
-  'Order taken',
-  'Payment collected',
-  'Follow-up needed',
-  'Owner not available',
-  'Shop closed',
-  'Not interested',
-  'Other',
-] as const;
 
 export interface Visit {
   id: string;
@@ -33,6 +23,7 @@ export interface Visit {
   outcome: string | null;
   notes: string | null;
   photoPath: string | null;
+  custom: CustomValues;
 }
 
 interface VisitRow {
@@ -48,12 +39,13 @@ interface VisitRow {
   outcome: string | null;
   notes: string | null;
   photo_path: string | null;
+  custom: CustomValues | null;
   customers: { name: string; lat: number | null; lng: number | null } | null;
   profiles: { full_name: string } | null;
 }
 
 const VISIT =
-  'id, rep_id, customer_id, plan_item_id, check_in_at, check_in_lat, check_in_lng, check_in_accuracy, check_out_at, outcome, notes, photo_path, customers(name, lat, lng), profiles(full_name)';
+  'id, rep_id, customer_id, plan_item_id, check_in_at, check_in_lat, check_in_lng, check_in_accuracy, check_out_at, outcome, notes, photo_path, custom, customers(name, lat, lng), profiles(full_name)';
 const OFFLINE = "Can't reach the server. Check your internet connection.";
 const BUCKET = 'visit-photos';
 
@@ -85,6 +77,8 @@ export function friendlyVisitError(message: string): string {
   if (/customer not found/i.test(message)) return 'You can only check in at your own customers or shops on your plan.';
   if (/no open visit/i.test(message)) return 'This visit is already checked out.';
   if (/choose an outcome/i.test(message)) return 'Choose how the visit went.';
+  if (/photo is required/i.test(message)) return 'Your company needs a photo for every visit. Add one.';
+  if (/one of the visit outcomes/i.test(message)) return 'That outcome is no longer in the list. Choose another.';
   if (/photo must be/i.test(message)) return 'The photo could not be saved. Take it again.';
   return message;
 }
@@ -180,7 +174,7 @@ export class VisitsService {
   /** Uploads the photo (if any) into the person's own folder, then closes the visit. */
   async checkOut(
     visitId: string,
-    input: { outcome: string; notes: string | null; photo: Blob | null },
+    input: { outcome: string; notes: string | null; photo: Blob | null; custom?: CustomValues | null },
     at: GeoPoint | null,
   ): Promise<string | null> {
     const profile = this.auth.profile();
@@ -203,6 +197,7 @@ export class VisitsService {
       p_lat: at?.lat ?? null,
       p_lng: at?.lng ?? null,
       p_accuracy: at?.accuracy ?? null,
+      p_custom: input.custom ?? null,
     });
     return error ? friendlyVisitError(error.message) : null;
   }
@@ -231,5 +226,6 @@ function toVisit(r: VisitRow): Visit {
     outcome: r.outcome,
     notes: r.notes,
     photoPath: r.photo_path,
+    custom: r.custom ?? {},
   };
 }

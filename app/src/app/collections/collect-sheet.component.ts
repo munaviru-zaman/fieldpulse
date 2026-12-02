@@ -26,11 +26,12 @@ import {
 import { addIcons } from 'ionicons';
 import { cameraOutline, closeOutline } from 'ionicons/icons';
 
+import { SettingsService } from '../core/settings.service';
 import { formatPrice } from '../products/products.service';
 import { shrinkPhoto } from '../visits/visits.service';
 
 import type { Bill, PayMethod } from './collections.service';
-import { collectionProblem, CollectionsService, dueLeft, PAY_METHODS } from './collections.service';
+import { collectionProblem, CollectionsService, dueLeft } from './collections.service';
 
 /** Bottom sheet to record money collected against one bill. Open it by setting `bill`. */
 @Component({
@@ -61,7 +62,10 @@ export class CollectSheetComponent {
   readonly closed = output();
   readonly saved = output<{ amount: number; method: PayMethod }>();
 
-  readonly methods = PAY_METHODS;
+  private readonly settings = inject(SettingsService).settings;
+  /** Only the payment methods the company accepts (Settings). */
+  readonly methods = computed(() => this.settings().lists.paymentMethods);
+  readonly needsApproval = computed(() => this.settings().rules.collectionsNeedApproval);
   readonly amount = signal<number | null>(null);
   readonly method = signal<PayMethod | null>(null);
   readonly reference = signal('');

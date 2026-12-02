@@ -52,11 +52,14 @@
         </a>
       </nav>
       }
+      <app-custom-values [fields]="settings().customFields.customers" [values]="c.custom"></app-custom-values>
     </section>
 
     <app-visit-panel [customer]="c" [showRep]="canManage()"></app-visit-panel>
 
+    @if (settings().modules.collections) {
     <app-dues-panel [customer]="c"></app-dues-panel>
+    }
 
     <section class="card">
       <dl class="facts">

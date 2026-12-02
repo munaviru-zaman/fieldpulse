@@ -1,0 +1,227 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
+    <ion-title>Settings</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="page">
+  <div class="wrap">
+    <section class="card" aria-labelledby="mod-h">
+      <h2 id="mod-h">Modules</h2>
+      <p class="hint">
+        Switch off what your company doesn't use. Its pages disappear for everyone; old records are kept.
+      </p>
+      @for (m of modules; track m.key) {
+      <ion-toggle
+        justify="space-between"
+        [checked]="draft().modules[m.key]"
+        (ionChange)="setModule(m.key, $event.detail.checked)"
+      >
+        <span class="t">{{ m.label }}</span>
+        <span class="s">{{ m.hint }}</span>
+      </ion-toggle>
+      }
+    </section>
+
+    <section class="card" aria-labelledby="rules-h">
+      <h2 id="rules-h">Rules</h2>
+      <ion-toggle
+        justify="space-between"
+        [checked]="draft().rules.collectionsNeedApproval"
+        [disabled]="!draft().modules.collections"
+        (ionChange)="setApproval($event.detail.checked)"
+      >
+        <span class="t">Collections need approval</span>
+        <span class="s">Off: money a rep records lowers the bill at once.</span>
+      </ion-toggle>
+      <ion-toggle
+        justify="space-between"
+        [checked]="draft().rules.visitPhotoRequired"
+        (ionChange)="setPhotoRequired($event.detail.checked)"
+      >
+        <span class="t">Photo required to check out</span>
+        <span class="s">Reps must take a photo at every visit.</span>
+      </ion-toggle>
+      <ion-input
+        label="Tax name on orders"
+        labelPlacement="stacked"
+        fill="outline"
+        helperText="e.g. GST or VAT"
+        [maxlength]="12"
+        [ngModel]="draft().taxLabel"
+        (ngModelChange)="setTax($event)"
+      ></ion-input>
+      <p class="hint">Currency ₹ (INR) and time zone India (Asia/Kolkata). Other countries come later.</p>
+    </section>
+
+    <section class="card" aria-labelledby="lists-h">
+      <h2 id="lists-h">Your lists</h2>
+      <app-list-editor
+        id="outcomes"
+        title="Visit outcomes"
+        hint="What a rep picks when checking out of a shop."
+        addLabel="New outcome"
+        [min]="1"
+        [items]="draft().lists.visitOutcomes"
+        (itemsChange)="setList('visitOutcomes', $event)"
+      ></app-list-editor>
+      @if (draft().modules.leads) {
+      <app-list-editor
+        id="sources"
+        title="Lead sources"
+        addLabel="New source"
+        [min]="1"
+        [items]="draft().lists.leadSources"
+        (itemsChange)="setList('leadSources', $event)"
+      ></app-list-editor>
+      }
+      <app-list-editor
+        id="categories"
+        title="Customer categories"
+        addLabel="New category"
+        [items]="draft().lists.customerCategories"
+        (itemsChange)="setList('customerCategories', $event)"
+      ></app-list-editor>
+
+      @if (draft().modules.collections) {
+      <h3 id="pay-h">Payment methods you accept</h3>
+      <div class="choices" role="group" aria-labelledby="pay-h">
+        @for (m of payMethods; track m) {
+        <button
+          type="button"
+          role="checkbox"
+          [attr.aria-checked]="draft().lists.paymentMethods.includes(m)"
+          [class.on]="draft().lists.paymentMethods.includes(m)"
+          (click)="togglePay(m)"
+        >
+          {{ m }}
+        </button>
+        }
+      </div>
+      } @if (draft().modules.leads) {
+      <h3>Lead stage names</h3>
+      <p class="hint">Leave blank to keep the usual name.</p>
+      <div class="stages">
+        @for (s of stages; track s) {
+        <ion-input
+          [label]="stageLabel[s]"
+          labelPlacement="stacked"
+          fill="outline"
+          [maxlength]="30"
+          [placeholder]="stageLabel[s]"
+          [ngModel]="draft().lists.leadStageNames[s] ?? ''"
+          (ngModelChange)="setStageName(s, $event)"
+        ></ion-input>
+        }
+      </div>
+      }
+    </section>
+
+    <section class="card" aria-labelledby="cf-h">
+      <h2 id="cf-h">Custom fields</h2>
+      <p class="hint">Extra details your team fills in, like shop size or stock on shelf.</p>
+      <ion-segment [value]="entity()" (ionChange)="entity.set($any($event.detail.value)); fieldError.set(null)">
+        @for (e of entities; track e) {
+        <ion-segment-button [value]="e">{{ entityLabel[e] }}</ion-segment-button>
+        }
+      </ion-segment>
+
+      <ul class="fields" [attr.aria-label]="'Custom fields for ' + entityLabel[entity()]">
+        @for (f of fields(); track f.key) {
+        <li>
+          <div>
+            <strong>{{ f.label }}</strong>
+            <span> {{ typeLabel[f.type] }}@if (f.type === 'dropdown') {: {{ f.options?.join(', ') }}} </span>
+          </div>
+          <button
+            type="button"
+            class="req"
+            [class.on]="f.required"
+            [attr.aria-pressed]="f.required"
+            [attr.aria-label]="'Required: ' + f.label"
+            (click)="toggleRequired(f.key)"
+          >
+            Required
+          </button>
+          <ion-button
+            fill="clear"
+            color="danger"
+            size="small"
+            [attr.aria-label]="'Remove ' + f.label"
+            (click)="removeField(f.key)"
+          >
+            Remove
+          </ion-button>
+        </li>
+        } @empty {
+        <li class="none">No custom fields for {{ entityLabel[entity()].toLowerCase() }} yet.</li>
+        }
+      </ul>
+
+      <div class="new-field" role="group" aria-label="Add a field">
+        <ion-input
+          label="Field name"
+          labelPlacement="stacked"
+          fill="outline"
+          [maxlength]="60"
+          [ngModel]="newLabel()"
+          (ngModelChange)="newLabel.set($event ?? ''); fieldError.set(null)"
+        ></ion-input>
+        <ion-select
+          label="Type"
+          labelPlacement="stacked"
+          fill="outline"
+          interface="popover"
+          [value]="newType()"
+          (ionChange)="newType.set($event.detail.value)"
+        >
+          @for (t of types; track t) {
+          <ion-select-option [value]="t">{{ typeLabel[t] }}</ion-select-option>
+          }
+        </ion-select>
+        @if (newType() === 'dropdown') {
+        <ion-input
+          class="wide"
+          label="Choices, separated by commas"
+          labelPlacement="stacked"
+          fill="outline"
+          placeholder="Small, Medium, Large"
+          [ngModel]="newOptions()"
+          (ngModelChange)="newOptions.set($event ?? ''); fieldError.set(null)"
+        ></ion-input>
+        }
+        <ion-toggle
+          class="wide"
+          justify="space-between"
+          [checked]="newRequired()"
+          (ionChange)="newRequired.set($event.detail.checked)"
+        >
+          Required
+        </ion-toggle>
+        @if (fieldError(); as message) {
+        <p class="error wide" role="alert">{{ message }}</p>
+        }
+        <ion-button class="wide" fill="outline" (click)="addField()">Add field</ion-button>
+      </div>
+    </section>
+  </div>
+
+  @if (dirty() || error()) {
+  <div class="savebar" slot="fixed">
+    @if (error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+    }
+    <div class="btns">
+      <ion-button fill="clear" color="medium" [disabled]="busy()" (click)="discard()">Discard</ion-button>
+      <ion-button [disabled]="busy() || !dirty()" (click)="save()">
+        @if (busy()) {
+        <ion-spinner name="crescent"></ion-spinner>
+        } @else { Save settings }
+      </ion-button>
+    </div>
+  </div>
+  }
+</ion-content>

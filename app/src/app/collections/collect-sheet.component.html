@@ -40,7 +40,7 @@
 
           <h3 id="method-label">How did they pay?</h3>
           <div class="choices" role="radiogroup" aria-labelledby="method-label">
-            @for (m of methods; track m) {
+            @for (m of methods(); track m) {
               <button
                 type="button"
                 role="radio"
@@ -104,7 +104,11 @@
               Record {{ price(amount() ?? 0) }}
             }
           </ion-button>
-          <p class="hint">Your manager approves it before the bill's balance goes down.</p>
+          @if (needsApproval()) {
+            <p class="hint">Your manager approves it before the bill's balance goes down.</p>
+          } @else {
+            <p class="hint">The bill's balance goes down as soon as you record it.</p>
+          }
         </div>
       }
     </ion-content>

@@ -66,7 +66,8 @@ export class ShellPage {
   readonly profile = this.auth.profile;
   readonly items = computed(() => {
     const role = this.auth.role();
-    return role ? NAV[role] : [];
+    const modules = this.auth.profile()?.settings.modules;
+    return role ? NAV[role].filter((i) => !i.module || modules?.[i.module] !== false) : [];
   });
   readonly tabs = computed(() => this.items().filter((i) => i.tab && i.path));
   readonly roleLabel = computed(() => {

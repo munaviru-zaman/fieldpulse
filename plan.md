@@ -1,6 +1,6 @@
 # FieldPulse â€” Plan (v1)
 
-> Status: **Building v1.** Steps 0-10 done (proven in the browser; Android build still to do). Indigo & Marigold design applied. Next: step 11 (settings and customisation). Real Supabase setup: docs/supabase-setup.md. Add notes inline (e.g. `> NOTE: ...`).
+> Status: **Building v1.** Steps 0-11 done (proven in the browser; Android build still to do). Indigo & Marigold design applied. Currency and time zone are fixed to India for now. Next: step 12 (reports and dashboards). Real Supabase setup: docs/supabase-setup.md. Add notes inline (e.g. `> NOTE: ...`).
 
 ## 1. What FieldPulse is
 

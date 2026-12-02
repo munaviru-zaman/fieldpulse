@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
   IonButton,
@@ -13,6 +13,10 @@ import {
 import { addIcons } from 'ionicons';
 import { closeCircleOutline, locateOutline } from 'ionicons/icons';
 
+import { CustomFieldsComponent } from '../core/custom-fields.component';
+import type { CustomValues } from '../core/settings';
+import { cleanCustom, customProblem } from '../core/settings';
+import { SettingsService } from '../core/settings.service';
 import type { TeamMember } from '../team/team.service';
 
 import type { CustomerInput } from './customers.service';
@@ -33,6 +37,7 @@ const blank = (v: string) => (v.trim() === '' ? null : v.trim());
     IonIcon,
     IonSpinner,
     IonText,
+    CustomFieldsComponent,
   ],
   styleUrls: ['customer-form.component.scss'],
   template: `
@@ -44,13 +49,18 @@ const blank = (v: string) => (v.trim() === '' ? null : v.trim());
         fill="outline"
         errorText="Enter the shop or company name"
       ></ion-input>
-      <ion-input
+      <ion-select
         formControlName="category"
         label="Category"
         labelPlacement="floating"
         fill="outline"
-        helperText="e.g. Retailer, Wholesaler, Pharmacy"
-      ></ion-input>
+        interface="popover"
+      >
+        <ion-select-option value="">No category</ion-select-option>
+        @for (c of categories(); track c) {
+          <ion-select-option [value]="c">{{ c }}</ion-select-option>
+        }
+      </ion-select>
       <div class="two">
         <ion-input
           formControlName="phone"
@@ -109,6 +119,12 @@ const blank = (v: string) => (v.trim() === '' ? null : v.trim());
         >
       }
 
+      <app-custom-fields
+        [fields]="customFields()"
+        [values]="custom()"
+        (valuesChange)="custom.set($event); customError.set(null)"
+      ></app-custom-fields>
+
       @if (canAssign()) {
         <ion-select
           formControlName="assignedTo"
@@ -125,7 +141,7 @@ const blank = (v: string) => (v.trim() === '' ? null : v.trim());
         <ion-toggle formControlName="active" justify="space-between">Active customer</ion-toggle>
       }
 
-      @if (error(); as message) {
+      @if (customError() ?? error(); as message) {
         <ion-text color="danger"
           ><p class="error" role="alert">{{ message }}</p></ion-text
         >
@@ -154,6 +170,16 @@ export class CustomerFormComponent {
   readonly error = input<string | null>(null);
   readonly saved = output<CustomerInput>();
 
+  private readonly settings = inject(SettingsService);
+  readonly customFields = computed(() => this.settings.settings().customFields.customers);
+  /** The company's categories, plus this customer's own if it was removed from the list. */
+  readonly categories = computed(() => {
+    const list = this.settings.settings().lists.customerCategories;
+    const mine = this.customer()?.category;
+    return mine && !list.includes(mine) ? [...list, mine] : list;
+  });
+  readonly custom = signal<CustomValues>({});
+  readonly customError = signal<string | null>(null);
   readonly pin = signal<{ lat: number; lng: number } | null>(null);
   readonly locating = signal(false);
   readonly locateError = signal<string | null>(null);
@@ -188,6 +214,8 @@ export class CustomerFormComponent {
         active: c?.active ?? true,
       });
       this.pin.set(c && c.lat !== null && c.lng !== null ? { lat: c.lat, lng: c.lng } : null);
+      this.custom.set({ ...(c?.custom ?? {}) });
+      this.customError.set(null);
     });
   }
 
@@ -216,6 +244,11 @@ export class CustomerFormComponent {
       this.form.markAllAsTouched();
       return;
     }
+    const problem = customProblem(this.customFields(), this.custom());
+    if (problem) {
+      this.customError.set(problem);
+      return;
+    }
     const v = this.form.getRawValue();
     const existing = this.customer();
     const pin = this.pin();
@@ -232,6 +265,7 @@ export class CustomerFormComponent {
       lng: pin?.lng ?? null,
       assignedTo: this.canAssign() ? blank(v.assignedTo) : (existing?.assignedTo ?? this.myId()),
       active: this.canAssign() ? v.active : (existing?.active ?? true),
+      custom: cleanCustom(this.customFields(), this.custom(), existing?.custom ?? {}),
     });
   }
 }

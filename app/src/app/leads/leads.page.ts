@@ -19,6 +19,7 @@ import { addIcons } from 'ionicons';
 import { addOutline, closeOutline } from 'ionicons/icons';
 
 import { AuthService } from '../core/auth.service';
+import { SettingsService } from '../core/settings.service';
 import { today } from '../plans/dates';
 import { formatPrice } from '../products/products.service';
 import type { TeamMember } from '../team/team.service';
@@ -26,7 +27,7 @@ import { TeamService } from '../team/team.service';
 
 import { LeadFormComponent } from './lead-form.component';
 import type { Lead, LeadFilter, LeadInput } from './leads.service';
-import { followUpState, LEAD_PAGE_SIZE, LeadsService, ownerChoices, pipelineValue, STAGE_LABEL } from './leads.service';
+import { followUpState, LEAD_PAGE_SIZE, LeadsService, ownerChoices, pipelineValue, stageLabels } from './leads.service';
 
 @Component({
   selector: 'app-leads',
@@ -91,7 +92,8 @@ export class LeadsPage {
 
   /** Deal values are usually whole rupees: no ".00". */
   readonly price = (n: number): string => formatPrice(n).replace(/\.00$/, '');
-  readonly stageLabel = STAGE_LABEL;
+  private readonly settings = inject(SettingsService).settings;
+  readonly stageLabel = computed(() => stageLabels(this.settings().lists.leadStageNames));
 
   constructor() {
     addIcons({ addOutline, closeOutline });

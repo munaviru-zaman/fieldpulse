@@ -1,6 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 
 import type { AppRole } from '../core/auth.service';
+import type { CustomValues } from '../core/settings';
 import { SUPABASE } from '../core/supabase';
 import type { TeamMember } from '../team/team.service';
 
@@ -23,7 +24,12 @@ export const STAGE_LABEL: Record<LeadStage, string> = {
 /** Stages that are part of the deal step and need a deal value. */
 export const DEAL_STAGES: LeadStage[] = ['proposal', 'negotiation'];
 
-export const LEAD_SOURCES = ['Walk-in', 'Referral', 'Phone call', 'WhatsApp', 'Website', 'Trade show', 'Other'];
+/** The built-in stage names with the company's own names (from Settings) on top. */
+export function stageLabels(own: Partial<Record<LeadStage, string>>): Record<LeadStage, string> {
+  const out = { ...STAGE_LABEL };
+  for (const s of LEAD_STAGES) if (own[s]?.trim()) out[s] = own[s].trim();
+  return out;
+}
 
 export type ActivityKind =
   'created' | 'note' | 'call' | 'meeting' | 'whatsapp' | 'status' | 'deal' | 'assigned' | 'converted';
@@ -54,6 +60,7 @@ export interface Lead {
   nextFollowUp: string | null;
   lostReason: string | null;
   customerId: string | null;
+  custom: CustomValues;
   createdAt: string;
   updatedAt: string;
 }
@@ -67,6 +74,7 @@ export interface LeadInput {
   source: string | null;
   notes: string | null;
   ownerId: string | null;
+  custom: CustomValues;
 }
 
 export interface LeadActivity {
@@ -95,6 +103,7 @@ interface LeadRow {
   next_follow_up: string | null;
   lost_reason: string | null;
   converted_customer_id: string | null;
+  custom: CustomValues | null;
   created_at: string;
   updated_at: string;
   owner: { full_name: string } | null;
@@ -112,7 +121,7 @@ interface ActivityRow {
 
 const OFFLINE = "Can't reach the server. Check your internet connection.";
 const LEAD_SELECT =
-  'id, name, business, phone, email, city, source, notes, status, owner_id, deal_value, expected_close, next_follow_up, lost_reason, converted_customer_id, created_at, updated_at, owner:profiles!leads_owner_id_fkey(full_name)';
+  'id, name, business, phone, email, city, source, notes, status, owner_id, deal_value, expected_close, next_follow_up, lost_reason, converted_customer_id, custom, created_at, updated_at, owner:profiles!leads_owner_id_fkey(full_name)';
 const ACTIVITY_SELECT =
   'id, kind, body, from_status, to_status, created_at, actor:profiles!lead_activities_actor_id_fkey(full_name)';
 export const LEAD_PAGE_SIZE = 200;
@@ -135,6 +144,7 @@ function toLead(r: LeadRow): Lead {
     nextFollowUp: r.next_follow_up,
     lostReason: r.lost_reason,
     customerId: r.converted_customer_id,
+    custom: r.custom ?? {},
     createdAt: r.created_at,
     updatedAt: r.updated_at,
   };
@@ -263,6 +273,7 @@ export class LeadsService {
       p_source: input.source,
       p_notes: input.notes,
       p_owner: input.ownerId,
+      p_custom: input.custom,
     });
     return error ? { error: friendlyLeadError(error.message) } : { id: data as string };
   }

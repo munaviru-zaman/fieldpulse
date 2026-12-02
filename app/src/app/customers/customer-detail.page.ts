@@ -34,6 +34,8 @@ import {
 
 import { DuesPanelComponent } from '../collections/dues-panel.component';
 import { AuthService } from '../core/auth.service';
+import { CustomValuesComponent } from '../core/custom-fields.component';
+import { SettingsService } from '../core/settings.service';
 import type { TeamMember } from '../team/team.service';
 import { TeamService } from '../team/team.service';
 import { VisitPanelComponent } from '../visits/visit-panel.component';
@@ -50,6 +52,7 @@ const blank = (v: string) => (v.trim() === '' ? null : v.trim());
   styleUrls: ['customer-detail.page.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    CustomValuesComponent,
     ReactiveFormsModule,
     IonHeader,
     IonToolbar,
@@ -73,6 +76,7 @@ const blank = (v: string) => (v.trim() === '' ? null : v.trim());
 })
 export class CustomerDetailPage {
   private readonly auth = inject(AuthService);
+  readonly settings = inject(SettingsService).settings;
   private readonly service = inject(CustomersService);
   private readonly teamService = inject(TeamService);
   private readonly router = inject(Router);

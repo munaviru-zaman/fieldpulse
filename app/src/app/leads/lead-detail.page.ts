@@ -36,6 +36,8 @@ import {
 } from 'ionicons/icons';
 
 import { AuthService } from '../core/auth.service';
+import { CustomValuesComponent } from '../core/custom-fields.component';
+import { SettingsService } from '../core/settings.service';
 import { whatsappNumber } from '../customers/customers.service';
 import { addDays, dayLabel, today } from '../plans/dates';
 import { formatPrice } from '../products/products.service';
@@ -50,7 +52,7 @@ import {
   LOG_KINDS,
   OPEN_STAGES,
   ownerChoices,
-  STAGE_LABEL,
+  stageLabels,
   stageProblem,
 } from './leads.service';
 
@@ -88,6 +90,7 @@ const ICON: Record<ActivityKind, string> = {
     IonSpinner,
     IonModal,
     LeadFormComponent,
+    CustomValuesComponent,
   ],
 })
 export class LeadDetailPage {
@@ -127,7 +130,8 @@ export class LeadDetailPage {
 
   readonly todayIso = today();
   readonly stages = OPEN_STAGES;
-  readonly stageLabel = STAGE_LABEL;
+  readonly settings = inject(SettingsService).settings;
+  readonly stageLabel = computed(() => stageLabels(this.settings().lists.leadStageNames));
   readonly logKinds = LOG_KINDS;
   readonly quickDates = [
     { label: 'Tomorrow', days: 1 },
@@ -205,7 +209,7 @@ export class LeadDetailPage {
         return `${who} added the lead`;
       case 'status':
         return a.fromStatus && a.toStatus
-          ? `${who} moved it from ${STAGE_LABEL[a.fromStatus]} to ${STAGE_LABEL[a.toStatus]}`
+          ? `${who} moved it from ${this.stageLabel()[a.fromStatus]} to ${this.stageLabel()[a.toStatus]}`
           : `${who} changed the stage`;
       case 'deal':
         return `${who} set the deal`;

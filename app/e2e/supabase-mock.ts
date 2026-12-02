@@ -100,6 +100,21 @@ function json(route: Route, status: number, body: unknown) {
   });
 }
 
+/** Each company's settings and tax name, as stored in companies.settings / companies.tax_label. */
+export interface FakeCompany {
+  settings: Record<string, unknown>;
+  tax_label: string;
+}
+let companies = new Map<string, FakeCompany>();
+const companyOf = (name: string): FakeCompany => {
+  let c = companies.get(name);
+  if (!c) {
+    c = { settings: {}, tax_label: 'GST' };
+    companies.set(name, c);
+  }
+  return c;
+};
+
 function profileRow(u: FakeUser) {
   return {
     user_id: u.id,
@@ -112,7 +127,11 @@ function profileRow(u: FakeUser) {
     active: u.active,
     invited_at: u.invitedAt,
     joined_at: u.joinedAt,
-    companies: { name: u.companyName },
+    companies: {
+      name: u.companyName,
+      tax_label: companyOf(u.companyName).tax_label,
+      settings: companyOf(u.companyName).settings,
+    },
   };
 }
 
@@ -140,6 +159,7 @@ export interface FakeCustomer {
   lng: number | null;
   assigned_to: string | null;
   active: boolean;
+  custom?: Record<string, unknown>;
 }
 
 const CUSTOMER_FIELDS = [
@@ -155,6 +175,7 @@ const CUSTOMER_FIELDS = [
   'lng',
   'assigned_to',
   'active',
+  'custom',
 ] as const;
 
 function seedCustomer(id: string, name: string, extra: Partial<FakeCustomer> = {}): FakeCustomer {
@@ -264,6 +285,7 @@ export interface FakeVisit {
   outcome: string | null;
   notes: string | null;
   photo_path: string | null;
+  custom?: Record<string, unknown>;
 }
 
 const localDate = (d = new Date()) =>
@@ -346,6 +368,7 @@ export interface FakeLead {
   next_follow_up: string | null;
   lost_reason: string | null;
   converted_customer_id: string | null;
+  custom?: Record<string, unknown>;
   created_at: string;
   updated_at: string;
 }
@@ -383,11 +406,14 @@ export interface SupabaseMock {
   collections(): FakeCollection[];
   leads(): FakeLead[];
   leadActivities(): FakeLeadActivity[];
+  /** A company's stored settings (Acme Traders by default). */
+  company(name?: string): FakeCompany;
 }
 
 const RLS_ERROR = { code: '42501', message: 'new row violates row-level security policy' };
 
 export async function mockSupabase(page: Page): Promise<SupabaseMock> {
+  companies = new Map();
   const users = new Map<string, FakeUser>(Object.values(USERS).map((u) => [u.email, { ...u }]));
   const byId = (id: string | undefined) => [...users.values()].find((u) => u.id === id);
   let nextId = 5;
@@ -822,8 +848,17 @@ export async function mockSupabase(page: Page): Promise<SupabaseMock> {
         p_outcome: string;
         p_notes: string | null;
         p_photo_path: string | null;
+        p_custom: Record<string, unknown> | null;
       };
       const v = visits.find((x) => x.id === body.p_visit && x.rep_id === me?.id && !x.check_out_at);
+      const cs = (me && companyOf(me.companyName).settings) ?? {};
+      const outcomes = (cs['lists'] as { visit_outcomes?: string[] } | undefined)?.visit_outcomes;
+      if (v && outcomes && !outcomes.includes(body.p_outcome)) {
+        return json(route, 400, { message: 'choose one of the visit outcomes' });
+      }
+      const photoRule = (cs['rules'] as { visit_photo_required?: boolean } | undefined)?.visit_photo_required;
+      if (v && photoRule && !body.p_photo_path)
+        return json(route, 400, { message: 'a photo is required to check out' });
       if (!v) return json(route, 400, { message: 'no open visit to check out of' });
       if (!body.p_outcome?.trim()) return json(route, 400, { message: 'choose an outcome' });
       Object.assign(v, {
@@ -831,6 +866,7 @@ export async function mockSupabase(page: Page): Promise<SupabaseMock> {
         outcome: body.p_outcome,
         notes: body.p_notes,
         photo_path: body.p_photo_path,
+        custom: body.p_custom ?? v.custom ?? {},
       });
       return route.fulfill({ status: 204, headers: CORS });
     }
@@ -1068,6 +1104,13 @@ export async function mockSupabase(page: Page): Promise<SupabaseMock> {
       if (body.p_method !== 'Cash' && !body.p_reference?.trim()) {
         return json(route, 400, { message: 'add the cheque number or payment reference' });
       }
+      const lists = (companyOf(me.companyName).settings['lists'] ?? {}) as { payment_methods?: string[] };
+      if (lists.payment_methods && !lists.payment_methods.includes(body.p_method)) {
+        return json(route, 400, { message: `${body.p_method} is not accepted by this company` });
+      }
+      const rules = (companyOf(me.companyName).settings['rules'] ?? {}) as { collections_need_approval?: boolean };
+      const auto = rules.collections_need_approval === false;
+      if (auto) b.outstanding = r2(b.outstanding - r2(body.p_amount));
       const id = newId('a');
       collections.push({
         id,
@@ -1080,10 +1123,10 @@ export async function mockSupabase(page: Page): Promise<SupabaseMock> {
         reference: body.p_reference,
         notes: body.p_notes,
         attachment_path: body.p_attachment_path,
-        status: 'pending',
+        status: auto ? 'approved' : 'pending',
         reviewed_by: null,
-        reviewed_at: null,
-        review_note: null,
+        reviewed_at: auto ? new Date().toISOString() : null,
+        review_note: auto ? 'Approved automatically' : null,
         visit_id: body.p_visit,
         created_at: new Date().toISOString(),
       });
@@ -1210,6 +1253,7 @@ export async function mockSupabase(page: Page): Promise<SupabaseMock> {
         notes: b['p_notes'] ?? null,
         owner_id: owner,
         updated_at: stamp(),
+        ...(b['p_custom'] ? { custom: b['p_custom'] as unknown as Record<string, unknown> } : {}),
       };
       if (existing) {
         const oldOwner = existing.owner_id;
@@ -1323,6 +1367,20 @@ export async function mockSupabase(page: Page): Promise<SupabaseMock> {
       return json(route, 200, c.id);
     }
 
+    // ---- Company settings (admin only; the real function also checks every list and field)
+    if (url.pathname === '/rest/v1/rpc/save_company_settings') {
+      if (!me || me.role !== 'admin') return json(route, 400, { message: 'only admins can change settings' });
+      const body = req.postDataJSON() as { p_settings: Record<string, unknown>; p_tax_label: string | null };
+      const lists = (body.p_settings['lists'] ?? {}) as Record<string, unknown>;
+      if (!(lists['visit_outcomes'] as unknown[] | undefined)?.length) {
+        return json(route, 400, { message: 'visit outcomes needs at least 1 item(s)' });
+      }
+      const c = companyOf(me.companyName);
+      c.settings = body.p_settings;
+      if (body.p_tax_label) c.tax_label = body.p_tax_label;
+      return json(route, 200, c.settings);
+    }
+
     // ---- Storage: upload, signed link, and download of visit photos
     const upload = /^\/storage\/v1\/object\/(visit-photos|collection-proofs)\/(.+)$/.exec(url.pathname);
     if (upload && req.method() === 'POST') {
@@ -1370,5 +1428,6 @@ export async function mockSupabase(page: Page): Promise<SupabaseMock> {
     collections: () => collections,
     leads: () => leads,
     leadActivities: () => leadActivities,
+    company: (name = 'Acme Traders') => companyOf(name),
   };
 }

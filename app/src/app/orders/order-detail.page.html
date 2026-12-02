@@ -42,7 +42,7 @@
           <tr>
             <td>
               <strong>{{ l.name }}</strong>
-              <span>{{ price(l.price) }} / {{ l.unit }} · {{ l.taxRate }}% GST</span>
+              <span>{{ price(l.price) }} / {{ l.unit }} · {{ l.taxRate }}% {{ tax() }}</span>
             </td>
             <td class="num">{{ qty(l.qty) }}</td>
             <td class="num">{{ price(l.lineTotal) }}</td>
@@ -56,7 +56,7 @@
           <dd>{{ price(o.subtotal) }}</dd>
         </div>
         <div>
-          <dt>GST</dt>
+          <dt>{{ tax() }}</dt>
           <dd>{{ price(o.taxTotal) }}</dd>
         </div>
         <div class="grand">

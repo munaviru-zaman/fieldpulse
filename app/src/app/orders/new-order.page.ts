@@ -24,6 +24,7 @@ import {
 import { addIcons } from 'ionicons';
 import { addOutline, removeOutline } from 'ionicons/icons';
 
+import { SettingsService } from '../core/settings.service';
 import type { CustomerSummary } from '../customers/customers.service';
 import { CustomersService } from '../customers/customers.service';
 import type { Product } from '../products/products.service';
@@ -88,6 +89,9 @@ export class NewOrderPage implements OnInit {
     cartTotals(this.lines().map((l) => ({ qty: l.qty, price: l.product.price, taxRate: l.product.taxRate }))),
   );
   readonly price = formatPrice;
+  private readonly settingsSvc = inject(SettingsService);
+  /** The company's tax name, e.g. GST or VAT. */
+  readonly tax = computed(() => this.settingsSvc.settings().taxLabel);
 
   constructor() {
     addIcons({ addOutline, removeOutline });

@@ -1,5 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 
+import type { CustomValues } from '../core/settings';
 import { SUPABASE } from '../core/supabase';
 
 import type { ImportRow } from './csv';
@@ -29,6 +30,8 @@ export interface Customer extends CustomerSummary {
   gstin: string | null;
   lat: number | null;
   lng: number | null;
+  /** Values of the company's custom fields for customers. */
+  custom: CustomValues;
   contacts: Contact[];
 }
 
@@ -54,6 +57,7 @@ interface CustomerRow {
   gstin?: string | null;
   lat?: number | null;
   lng?: number | null;
+  custom?: CustomValues | null;
   contacts?: Contact[];
 }
 
@@ -102,7 +106,9 @@ export class CustomersService {
   async get(id: string): Promise<Customer | null> {
     const { data, error } = await this.supabase
       .from('customers')
-      .select(`${SUMMARY}, email, address, pincode, gstin, lat, lng, contacts(id, name, designation, phone, email)`)
+      .select(
+        `${SUMMARY}, email, address, pincode, gstin, lat, lng, custom, contacts(id, name, designation, phone, email)`,
+      )
       .eq('id', id)
       .maybeSingle<CustomerRow>();
     if (error) throw new Error('Could not load this customer. Check your connection and try again.');
@@ -115,6 +121,7 @@ export class CustomersService {
       gstin: data.gstin ?? null,
       lat: data.lat ?? null,
       lng: data.lng ?? null,
+      custom: data.custom ?? {},
       contacts: [...(data.contacts ?? [])].sort((a, b) => a.name.localeCompare(b.name)),
     };
   }
@@ -191,6 +198,7 @@ function toRow(c: CustomerInput) {
     lng: c.lng,
     assigned_to: c.assignedTo,
     active: c.active,
+    custom: c.custom,
   };
 }
 

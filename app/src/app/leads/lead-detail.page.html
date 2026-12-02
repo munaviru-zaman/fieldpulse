@@ -32,14 +32,16 @@
           <p class="sub">{{ l.business }}@if (l.business && l.city) { · }{{ l.city }}</p>
           }
         </div>
-        <span class="chip st-{{ l.status }}">{{ stageLabel[l.status] }}</span>
+        <span class="chip st-{{ l.status }}">{{ stageLabel()[l.status] }}</span>
       </div>
       <p class="meta">
         @if (l.source) { {{ l.source }} · }Added {{ when(l.createdAt) }} · {{ l.ownerName ?? 'Not assigned' }}
       </p>
       @if (l.notes) {
       <p class="notes">{{ l.notes }}</p>
-      } @if (l.phone || l.email) {
+      }
+      <app-custom-values [fields]="settings().customFields.leads" [values]="l.custom"></app-custom-values> @if (l.phone
+      || l.email) {
       <div class="actions">
         @if (l.phone) {
         <a class="act" [href]="'tel:' + l.phone"><ion-icon name="call-outline" aria-hidden="true"></ion-icon>Call</a>
@@ -85,7 +87,7 @@
           [disabled]="!!busy()"
           (click)="setStage(s)"
         >
-          {{ stageLabel[s] }}
+          {{ stageLabel()[s] }}
         </button>
         }
       </div>

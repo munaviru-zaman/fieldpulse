@@ -80,7 +80,7 @@ test('admin adds a customer with a location pin, assigns a rep and adds a contac
   await page.getByRole('button', { name: 'Add' }).click();
   const form = openModal(page);
   await form.getByLabel('Customer name').fill('Lakshmi Agencies');
-  await form.getByLabel('Category').fill('Wholesaler');
+  await pickOption(page, 'Category', 'Wholesaler');
   await form.getByLabel('Phone').fill('98470 55555');
   await form.getByLabel('City').fill('Thrissur');
   await form.getByRole('button', { name: 'Pin my current location' }).click();

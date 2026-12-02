@@ -55,7 +55,9 @@
         <li [class.in-cart]="qty(p.id) > 0">
           <div class="info">
             <strong>{{ p.name }}</strong>
-            <span>{{ price(p.price) }} / {{ p.unit }} · {{ p.taxRate }}% GST @if (p.sku) { · {{ p.sku }} }</span>
+            <span
+              >{{ price(p.price) }} / {{ p.unit }} · {{ p.taxRate }}% {{ tax() }} @if (p.sku) { · {{ p.sku }} }</span
+            >
           </div>
           @if (qty(p.id) > 0) {
           <div class="stepper" role="group" [attr.aria-label]="'Quantity of ' + p.name">
@@ -100,7 +102,7 @@
           <dd>{{ price(totals().subtotal) }}</dd>
         </div>
         <div>
-          <dt>GST</dt>
+          <dt>{{ tax() }}</dt>
           <dd>{{ price(totals().tax) }}</dd>
         </div>
         <div class="grand">

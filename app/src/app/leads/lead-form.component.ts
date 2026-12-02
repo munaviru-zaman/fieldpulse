@@ -1,11 +1,14 @@
-import { ChangeDetectionStrategy, Component, effect, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { IonButton, IonInput, IonSelect, IonSelectOption, IonSpinner, IonText, IonTextarea } from '@ionic/angular';
 
+import { CustomFieldsComponent } from '../core/custom-fields.component';
+import type { CustomValues } from '../core/settings';
+import { cleanCustom, customProblem } from '../core/settings';
+import { SettingsService } from '../core/settings.service';
 import type { TeamMember } from '../team/team.service';
 
 import type { Lead, LeadInput } from './leads.service';
-import { LEAD_SOURCES } from './leads.service';
 
 const blank = (v: string) => (v.trim() === '' ? null : v.trim());
 
@@ -13,7 +16,17 @@ const blank = (v: string) => (v.trim() === '' ? null : v.trim());
 @Component({
   selector: 'app-lead-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, IonInput, IonTextarea, IonSelect, IonSelectOption, IonButton, IonSpinner, IonText],
+  imports: [
+    CustomFieldsComponent,
+    ReactiveFormsModule,
+    IonInput,
+    IonTextarea,
+    IonSelect,
+    IonSelectOption,
+    IonButton,
+    IonSpinner,
+    IonText,
+  ],
   styleUrls: ['../customers/customer-form.component.scss'],
   template: `
     <form class="sheet" [formGroup]="form" (ngSubmit)="submit()" novalidate>
@@ -58,7 +71,7 @@ const blank = (v: string) => (v.trim() === '' ? null : v.trim());
         interface="popover"
       >
         <ion-select-option value="">Not known</ion-select-option>
-        @for (s of sources; track s) {
+        @for (s of sources(); track s) {
           <ion-select-option [value]="s">{{ s }}</ion-select-option>
         }
       </ion-select>
@@ -70,6 +83,12 @@ const blank = (v: string) => (v.trim() === '' ? null : v.trim());
         [autoGrow]="true"
         [maxlength]="1000"
       ></ion-textarea>
+
+      <app-custom-fields
+        [fields]="customFields()"
+        [values]="custom()"
+        (valuesChange)="custom.set($event); customError.set(null)"
+      ></app-custom-fields>
 
       @if (owners().length) {
         <ion-select
@@ -86,7 +105,7 @@ const blank = (v: string) => (v.trim() === '' ? null : v.trim());
         </ion-select>
       }
 
-      @if (error(); as message) {
+      @if (customError() ?? error(); as message) {
         <ion-text color="danger"
           ><p class="error" role="alert">{{ message }}</p></ion-text
         >
@@ -114,7 +133,16 @@ export class LeadFormComponent {
   readonly error = input<string | null>(null);
   readonly saved = output<LeadInput>();
 
-  readonly sources = LEAD_SOURCES;
+  private readonly settings = inject(SettingsService).settings;
+  readonly customFields = computed(() => this.settings().customFields.leads);
+  /** The company's sources, plus this lead's own if it was removed from the list. */
+  readonly sources = computed(() => {
+    const list = this.settings().lists.leadSources;
+    const mine = this.lead()?.source;
+    return mine && !list.includes(mine) ? [...list, mine] : list;
+  });
+  readonly custom = signal<CustomValues>({});
+  readonly customError = signal<string | null>(null);
 
   readonly form = this.fb.group({
     name: ['', [Validators.required, Validators.maxLength(120)]],
@@ -140,12 +168,19 @@ export class LeadFormComponent {
         notes: l?.notes ?? '',
         ownerId: (l ? l.ownerId : this.defaultOwner()) ?? '',
       });
+      this.custom.set({ ...(l?.custom ?? {}) });
+      this.customError.set(null);
     });
   }
 
   submit(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      return;
+    }
+    const problem = customProblem(this.customFields(), this.custom());
+    if (problem) {
+      this.customError.set(problem);
       return;
     }
     const v = this.form.getRawValue();
@@ -160,6 +195,7 @@ export class LeadFormComponent {
       notes: blank(v.notes),
       // Reps send no owner: a new lead becomes theirs, an edited one keeps its owner.
       ownerId: this.owners().length ? blank(v.ownerId) : (existing?.ownerId ?? null),
+      custom: cleanCustom(this.customFields(), this.custom(), existing?.custom ?? {}),
     });
   }
 }

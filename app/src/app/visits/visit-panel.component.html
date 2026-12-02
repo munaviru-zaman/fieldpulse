@@ -13,16 +13,18 @@
       <ion-icon slot="start" name="log-out-outline"></ion-icon>
       Check out
     </ion-button>
-    <ion-button
-      expand="block"
-      fill="outline"
-      class="take-order"
-      routerLink="/app/orders/new"
-      [queryParams]="{ customer: v.customerId, visit: v.id }"
-    >
-      <ion-icon slot="start" name="cart-outline"></ion-icon>
-      Take an order
-    </ion-button>
+    @if (settings().modules.orders) {
+      <ion-button
+        expand="block"
+        fill="outline"
+        class="take-order"
+        routerLink="/app/orders/new"
+        [queryParams]="{ customer: v.customerId, visit: v.id }"
+      >
+        <ion-icon slot="start" name="cart-outline"></ion-icon>
+        Take an order
+      </ion-button>
+    }
   } @else if (openElsewhere(); as v) {
     <p class="status">
       You are checked in at <a [routerLink]="['/app/customers', v.customerId]">{{ v.customerName }}</a>. Check out there
@@ -65,6 +67,7 @@
             @if (v.notes) {
               <p>{{ v.notes }}</p>
             }
+            <app-custom-values [fields]="customFields()" [values]="v.custom"></app-custom-values>
             @if (distance(v); as d) {
               <span class="dist" [class.far]="d.far">{{ d.text }} from the shop pin</span>
             }
@@ -102,7 +105,7 @@
       <div class="sheet">
         <h3 id="outcome-label">How did it go?</h3>
         <div class="choices" role="radiogroup" aria-labelledby="outcome-label">
-          @for (o of outcomes; track o) {
+          @for (o of outcomes(); track o) {
             <button
               type="button"
               role="radio"
@@ -126,6 +129,12 @@
           (ngModelChange)="notes.set($event ?? '')"
         ></ion-textarea>
 
+        <app-custom-fields
+          [fields]="customFields()"
+          [values]="custom()"
+          (valuesChange)="custom.set($event); sheetError.set(null)"
+        ></app-custom-fields>
+
         <div class="photo">
           @if (photoPreview(); as src) {
             <img [src]="src" alt="Photo to attach" />
@@ -133,7 +142,7 @@
           } @else {
             <label class="take">
               <ion-icon name="camera-outline" aria-hidden="true"></ion-icon>
-              <span>Add a photo (shelf, display, bill)</span>
+              <span>{{ photoRequired() ? 'Take a photo (required)' : 'Add a photo (shelf, display, bill)' }}</span>
               <input
                 type="file"
                 accept="image/*"

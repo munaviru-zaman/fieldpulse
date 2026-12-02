@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 
 import type { Profile } from './auth.service';
 import { AuthService } from './auth.service';
+import { DEFAULT_SETTINGS } from './settings';
 import { SUPABASE } from './supabase';
 
 interface FakeOptions {
@@ -68,6 +69,7 @@ describe('AuthService', () => {
       role: 'admin',
       fullName: 'Asha Rao',
       email: 'asha@acme.test',
+      settings: DEFAULT_SETTINGS,
     });
     expect(calls.eqs).toContainEqual(['active', true]);
     expect(auth.homePath()).toBe('/app/admin');
