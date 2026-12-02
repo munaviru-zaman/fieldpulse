@@ -1,0 +1,24 @@
+// Collection status chips, shared by the dues panel and the collections page.
+.chip {
+  flex: none;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.c-pending {
+  background: var(--fp-warn-soft);
+  color: var(--fp-warn);
+}
+
+.c-approved {
+  background: var(--fp-ok-soft);
+  color: var(--fp-ok);
+}
+
+.c-rejected {
+  background: var(--fp-bad-soft);
+  color: var(--fp-bad);
+}

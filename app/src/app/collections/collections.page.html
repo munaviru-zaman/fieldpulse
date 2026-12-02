@@ -1,0 +1,142 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
+    <ion-title>Collections</ion-title>
+    @if (isAdmin()) {
+    <ion-buttons slot="end">
+      <ion-button fill="outline" class="add-btn" routerLink="/app/collections/import">
+        <ion-icon slot="start" name="cloud-upload-outline"></ion-icon>
+        Import bills
+      </ion-button>
+    </ion-buttons>
+    }
+  </ion-toolbar>
+  <ion-toolbar>
+    <ion-segment [value]="view()" (ionChange)="setView($event.detail.value)">
+      <ion-segment-button value="dues">Dues</ion-segment-button>
+      <ion-segment-button value="pending">To approve</ion-segment-button>
+      <ion-segment-button value="approved">Approved</ion-segment-button>
+      <ion-segment-button value="rejected">Rejected</ion-segment-button>
+    </ion-segment>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="page">
+  <div class="wrap">
+    @if (error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+    } @if (loading() && !bills().length && !items().length) {
+    <div class="center"><ion-spinner name="crescent"></ion-spinner></div>
+    } @else if (loadError(); as message) {
+    <div class="empty">
+      <p>{{ message }}</p>
+      <ion-button fill="outline" (click)="load()">Try again</ion-button>
+    </div>
+    } @else if (view() === 'dues') { @if (!bills().length) {
+    <div class="empty">
+      <p>No bills due.</p>
+      @if (isAdmin()) {
+      <p>Import outstanding bills from your accounts so reps know what to collect.</p>
+      <ion-button routerLink="/app/collections/import">Import bills</ion-button>
+      }
+    </div>
+    } @else {
+    <section class="hero" aria-label="Total due">
+      <span>Total outstanding</span>
+      <strong class="display">{{ price(totalDue()) }}</strong>
+      <span>{{ bills().length }} {{ bills().length === 1 ? 'bill' : 'bills' }}</span>
+    </section>
+    <ul class="rows" aria-label="Bills due">
+      @for (b of bills(); track b.id) {
+      <li>
+        <div class="info">
+          <a [routerLink]="['/app/customers', b.customerId]">{{ b.customerName }}</a>
+          <span>
+            {{ b.billNo }} · {{ shortDate(b.billDate) }} @if (overdue(b); as days) { ·
+            <em class="late">{{ days }} {{ days === 1 ? 'day' : 'days' }} overdue</em>
+            }
+          </span>
+          @if (b.pending > 0) {
+          <span class="wait">{{ price(b.pending) }} waiting for approval</span>
+          }
+        </div>
+        <strong class="amt">{{ price(b.outstanding) }}</strong>
+        <ion-button
+          size="small"
+          [disabled]="left(b) <= 0"
+          (click)="collecting.set(b)"
+          [attr.aria-label]="'Collect on bill ' + b.billNo"
+        >
+          Collect
+        </ion-button>
+      </li>
+      }
+    </ul>
+    } } @else { @if (!items().length) {
+    <div class="empty">
+      <p>
+        @switch (view()) { @case ('pending') { Nothing waiting for approval. } @case ('approved') { No approved
+        collections yet. } @default { No rejected collections. } }
+      </p>
+    </div>
+    } @else {
+    <p class="summary">{{ items().length }} · {{ price(totalShown()) }}</p>
+    <ul class="rows" aria-label="Collection list">
+      @for (c of items(); track c.id) {
+      <li class="collection">
+        <div class="info">
+          <a [routerLink]="['/app/customers', c.customerId]">{{ c.customerName }}</a>
+          <span>
+            {{ c.method }}@if (c.reference) { {{ ' ' + c.reference }} } · bill {{ c.billNo }} · {{ when(c.createdAt) }}
+            @if (showRep() && c.repName) { · {{ c.repName }} }
+          </span>
+          @if (c.notes) {
+          <span class="note">{{ c.notes }}</span>
+          } @if (c.status !== 'pending' && c.reviewerName) {
+          <span class="note">{{ reviewLine(c) }}</span>
+          } @if (proofs()[c.id]; as src) {
+          <a class="proof" [href]="src" target="_blank" rel="noopener">
+            <ion-icon name="image-outline" aria-hidden="true"></ion-icon>
+            Payment proof
+          </a>
+          }
+        </div>
+        <div class="end">
+          <strong>{{ price(c.amount) }}</strong>
+          <span class="chip c-{{ c.status }}">{{ statusLabel[c.status] }}</span>
+        </div>
+        @if (mayReview(c)) {
+        <div class="actions">
+          <ion-button
+            size="small"
+            color="success"
+            [disabled]="busyId() === c.id"
+            (click)="approve(c)"
+            [attr.aria-label]="'Approve ' + price(c.amount) + ' from ' + c.customerName"
+          >
+            Approve
+          </ion-button>
+          <ion-button
+            size="small"
+            fill="outline"
+            color="danger"
+            [disabled]="busyId() === c.id"
+            (click)="reject(c)"
+            [attr.aria-label]="'Reject ' + price(c.amount) + ' from ' + c.customerName"
+          >
+            Reject
+          </ion-button>
+        </div>
+        }
+      </li>
+      }
+    </ul>
+    @if (items().length === pageSize) {
+    <p class="more">Showing the latest {{ pageSize }}.</p>
+    } } }
+  </div>
+</ion-content>
+
+<app-collect-sheet [bill]="collecting()" (closed)="collecting.set(null)" (saved)="onSaved($event)"></app-collect-sheet>

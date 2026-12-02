@@ -1,5 +1,6 @@
 import type { Routes } from '@angular/router';
 
+import { BillImporter } from './collections/bill-importer';
 import { authGuard, guestGuard, roleGuard, roleHomeGuard } from './core/guards';
 import { CustomerImporter } from './customers/customer-importer';
 import { ProductImporter } from './products/product-importer';
@@ -58,6 +59,16 @@ export const routes: Routes = [
       {
         path: 'customers/:id',
         loadComponent: () => import('./customers/customer-detail.page').then((m) => m.CustomerDetailPage),
+      },
+      {
+        path: 'collections',
+        loadComponent: () => import('./collections/collections.page').then((m) => m.CollectionsPage),
+      },
+      {
+        path: 'collections/import',
+        canActivate: [roleGuard('admin')],
+        data: { importer: BillImporter },
+        loadComponent: () => import('./import/import.page').then((m) => m.ImportPage),
       },
       {
         path: 'products',

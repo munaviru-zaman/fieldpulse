@@ -299,6 +299,36 @@ export interface FakeOrder {
   events: { status: string; note: string | null; by_user: string; at: string }[];
 }
 
+export interface FakeBill {
+  id: string;
+  companyName: string;
+  customer_id: string;
+  bill_no: string;
+  bill_date: string;
+  due_date: string | null;
+  amount: number;
+  outstanding: number;
+}
+
+export interface FakeCollection {
+  id: string;
+  companyName: string;
+  bill_id: string;
+  customer_id: string;
+  rep_id: string;
+  amount: number;
+  method: string;
+  reference: string | null;
+  notes: string | null;
+  attachment_path: string | null;
+  status: 'pending' | 'approved' | 'rejected';
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  review_note: string | null;
+  visit_id: string | null;
+  created_at: string;
+}
+
 const NEXT: Record<string, string[]> = {
   placed: ['confirmed', 'cancelled'],
   confirmed: ['dispatched', 'cancelled'],
@@ -317,6 +347,8 @@ export interface SupabaseMock {
   /** Uploaded files by storage path. */
   files(): Map<string, Buffer>;
   orders(): FakeOrder[];
+  bills(): FakeBill[];
+  collections(): FakeCollection[];
 }
 
 const RLS_ERROR = { code: '42501', message: 'new row violates row-level security policy' };
@@ -341,6 +373,8 @@ export async function mockSupabase(page: Page): Promise<SupabaseMock> {
   const visits: FakeVisit[] = [];
   const files = new Map<string, Buffer>();
   const orders: FakeOrder[] = [];
+  const bills: FakeBill[] = [];
+  const collections: FakeCollection[] = [];
   let seq = 100;
   const newId = (prefix: string) => `${prefix}0000000-0000-4000-8000-${String(seq++).padStart(12, '0')}`;
 
@@ -874,10 +908,176 @@ export async function mockSupabase(page: Page): Promise<SupabaseMock> {
       return route.fulfill({ status: 204, headers: CORS });
     }
 
+    // ---- Bills and collections (visibility mirrors the RLS policies; writes only through the functions)
+    const r2 = (n: number) => Math.round(n * 100) / 100;
+    const pendingOn = (billId: string) =>
+      r2(collections.filter((c) => c.bill_id === billId && c.status === 'pending').reduce((a, c) => a + c.amount, 0));
+    const seesCollection = (c: FakeCollection) =>
+      !!me && c.companyName === me.companyName && (c.rep_id === me.id || canPlanFor(c.rep_id));
+
+    if (url.pathname === '/rest/v1/bills') {
+      if (!me) return json(route, 401, { message: 'JWT required' });
+      let rows = bills.filter((b) => {
+        const c = customers.find((x) => x.id === b.customer_id);
+        return b.companyName === me.companyName && !!c && visible(c);
+      });
+      if ((url.searchParams.get('outstanding') ?? '') === 'gt.0') rows = rows.filter((b) => b.outstanding > 0);
+      const cust = url.searchParams.get('customer_id')?.replace('eq.', '');
+      if (cust) rows = rows.filter((b) => b.customer_id === cust);
+      rows = [...rows].sort((a, b) => a.bill_date.localeCompare(b.bill_date));
+      return reply(
+        rows.map(({ companyName, ...b }) => {
+          void companyName;
+          return {
+            ...b,
+            customers: { name: customers.find((c) => c.id === b.customer_id)?.name ?? '' },
+            collections: collections
+              .filter((c) => c.bill_id === b.id && seesCollection(c))
+              .map((c) => ({ amount: c.amount, status: c.status })),
+          };
+        }),
+      );
+    }
+
+    if (url.pathname === '/rest/v1/collections') {
+      if (!me) return json(route, 401, { message: 'JWT required' });
+      let rows = collections.filter(seesCollection);
+      const st = url.searchParams.get('status')?.replace('eq.', '');
+      if (st) rows = rows.filter((c) => c.status === st);
+      const cust = url.searchParams.get('customer_id')?.replace('eq.', '');
+      if (cust) rows = rows.filter((c) => c.customer_id === cust);
+      rows = [...rows].sort((a, b) => b.created_at.localeCompare(a.created_at));
+      return reply(
+        rows.map(({ companyName, ...c }) => {
+          void companyName;
+          return {
+            ...c,
+            bills: { bill_no: bills.find((b) => b.id === c.bill_id)?.bill_no ?? '' },
+            customers: { name: customers.find((x) => x.id === c.customer_id)?.name ?? '' },
+            rep: { full_name: byId(c.rep_id)?.fullName ?? '' },
+            reviewer: c.reviewed_by ? { full_name: byId(c.reviewed_by)?.fullName ?? '' } : null,
+          };
+        }),
+      );
+    }
+
+    if (url.pathname === '/rest/v1/rpc/import_bills') {
+      if (!me || me.role !== 'admin') return json(route, 400, { message: 'only admins can import bills' });
+      const { p_rows } = req.postDataJSON() as {
+        p_rows: {
+          customer: string;
+          gstin: string | null;
+          bill_no: string;
+          bill_date: string;
+          due_date: string | null;
+          amount: number;
+          outstanding: number | null;
+        }[];
+      };
+      let added = 0;
+      let updated = 0;
+      const errors: { row: number; error: string }[] = [];
+      const norm = (t: string) => t.trim().replace(/\s+/g, ' ').toLowerCase();
+      for (const [i, r] of p_rows.entries()) {
+        const matches = customers.filter((c) => c.companyName === me.companyName && norm(c.name) === norm(r.customer));
+        const match = matches[0];
+        if (matches.length !== 1 || !match) {
+          errors.push({
+            row: i + 1,
+            error: matches.length
+              ? `more than one customer is called "${r.customer}"; add their GSTIN`
+              : `no customer called "${r.customer}"`,
+          });
+          continue;
+        }
+        const out = r.outstanding ?? r.amount;
+        const existing = bills.find((b) => b.companyName === me.companyName && b.bill_no === r.bill_no);
+        if (existing) {
+          Object.assign(existing, { bill_date: r.bill_date, due_date: r.due_date, amount: r.amount, outstanding: out });
+          updated++;
+        } else if (out > 0) {
+          bills.push({
+            id: newId('f'),
+            companyName: me.companyName,
+            customer_id: match.id,
+            bill_no: r.bill_no,
+            bill_date: r.bill_date,
+            due_date: r.due_date,
+            amount: r.amount,
+            outstanding: out,
+          });
+          added++;
+        }
+      }
+      return json(route, 200, { added, updated, errors });
+    }
+
+    if (url.pathname === '/rest/v1/rpc/record_collection') {
+      const body = req.postDataJSON() as {
+        p_bill: string;
+        p_amount: number;
+        p_method: string;
+        p_reference: string | null;
+        p_notes: string | null;
+        p_attachment_path: string | null;
+        p_visit: string | null;
+      };
+      const b = bills.find((x) => x.id === body.p_bill && x.companyName === me?.companyName);
+      const c = b && customers.find((x) => x.id === b.customer_id);
+      if (!me || !b || !c || !visible(c)) return json(route, 400, { message: 'bill not found' });
+      const left = r2(b.outstanding - pendingOn(b.id));
+      if (r2(body.p_amount) > left) {
+        return json(route, 400, { message: `only ${Math.max(left, 0).toFixed(2)} is still due on this bill` });
+      }
+      if (body.p_method !== 'Cash' && !body.p_reference?.trim()) {
+        return json(route, 400, { message: 'add the cheque number or payment reference' });
+      }
+      const id = newId('a');
+      collections.push({
+        id,
+        companyName: me.companyName,
+        bill_id: b.id,
+        customer_id: b.customer_id,
+        rep_id: me.id,
+        amount: r2(body.p_amount),
+        method: body.p_method,
+        reference: body.p_reference,
+        notes: body.p_notes,
+        attachment_path: body.p_attachment_path,
+        status: 'pending',
+        reviewed_by: null,
+        reviewed_at: null,
+        review_note: null,
+        visit_id: body.p_visit,
+        created_at: new Date().toISOString(),
+      });
+      return json(route, 200, id);
+    }
+
+    if (url.pathname === '/rest/v1/rpc/review_collection') {
+      const body = req.postDataJSON() as { p_collection: string; p_approve: boolean; p_note: string | null };
+      const c = collections.find((x) => x.id === body.p_collection);
+      if (!me || !c || !seesCollection(c)) return json(route, 400, { message: 'collection not found' });
+      if (!(me.role === 'admin' || (c.rep_id !== me.id && canPlanFor(c.rep_id)))) {
+        return json(route, 400, { message: "only an admin or the rep's manager can approve this" });
+      }
+      if (c.status !== 'pending') return json(route, 400, { message: `this collection was already ${c.status}` });
+      if (!body.p_approve && !body.p_note?.trim()) return json(route, 400, { message: 'give a reason for rejecting' });
+      const b = bills.find((x) => x.id === c.bill_id);
+      if (body.p_approve && b) b.outstanding = r2(b.outstanding - c.amount);
+      Object.assign(c, {
+        status: body.p_approve ? 'approved' : 'rejected',
+        reviewed_by: me.id,
+        reviewed_at: new Date().toISOString(),
+        review_note: body.p_note?.trim() || null,
+      });
+      return route.fulfill({ status: 204, headers: CORS });
+    }
+
     // ---- Storage: upload, signed link, and download of visit photos
-    const upload = /^\/storage\/v1\/object\/visit-photos\/(.+)$/.exec(url.pathname);
+    const upload = /^\/storage\/v1\/object\/(visit-photos|collection-proofs)\/(.+)$/.exec(url.pathname);
     if (upload && req.method() === 'POST') {
-      const path = decodeURIComponent(upload[1] ?? '');
+      const path = decodeURIComponent(upload[2] ?? '');
       if (!me || !path.startsWith(`company-${me.companyName}/${me.id}/`)) {
         return json(route, 403, { statusCode: '403', error: 'Unauthorized', message: RLS_ERROR.message });
       }
@@ -886,15 +1086,15 @@ export async function mockSupabase(page: Page): Promise<SupabaseMock> {
       const start = raw.indexOf(Buffer.from([0xff, 0xd8, 0xff]));
       const end = raw.lastIndexOf(Buffer.from([0xff, 0xd9]));
       files.set(path, start >= 0 && end > start ? raw.subarray(start, end + 2) : raw);
-      return json(route, 200, { Id: path, Key: `visit-photos/${path}` });
+      return json(route, 200, { Id: path, Key: `${upload[1]}/${path}` });
     }
-    const sign = /^\/storage\/v1\/object\/sign\/visit-photos\/(.+)$/.exec(url.pathname);
+    const sign = /^\/storage\/v1\/object\/sign\/(visit-photos|collection-proofs)\/(.+)$/.exec(url.pathname);
     if (sign && req.method() === 'POST') {
-      const path = decodeURIComponent(sign[1] ?? '');
-      return json(route, 200, { signedURL: `/object/sign/visit-photos/${path}?token=fake` });
+      const path = decodeURIComponent(sign[2] ?? '');
+      return json(route, 200, { signedURL: `/object/sign/${sign[1]}/${path}?token=fake` });
     }
     if (sign && req.method() === 'GET') {
-      const body = files.get(decodeURIComponent(sign[1] ?? ''));
+      const body = files.get(decodeURIComponent(sign[2] ?? ''));
       if (!body) return json(route, 404, { message: 'not found' });
       return route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'image/jpeg' }, body });
     }
@@ -917,5 +1117,7 @@ export async function mockSupabase(page: Page): Promise<SupabaseMock> {
     visits: () => visits,
     files: () => files,
     orders: () => orders,
+    bills: () => bills,
+    collections: () => collections,
   };
 }

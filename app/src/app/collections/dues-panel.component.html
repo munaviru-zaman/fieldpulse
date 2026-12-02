@@ -1,0 +1,78 @@
+<section class="dues" aria-label="Dues">
+  <div class="head">
+    <h2>Dues</h2>
+    @if (bills().length) {
+      <span class="total">{{ price(totalDue()) }} outstanding</span>
+    }
+  </div>
+
+  @if (loading() && !bills().length) {
+    <div class="card center"><ion-spinner name="crescent"></ion-spinner></div>
+  } @else if (error(); as message) {
+    <div class="card empty">
+      <p>{{ message }}</p>
+      <ion-button fill="outline" (click)="load()">Try again</ion-button>
+    </div>
+  } @else if (!bills().length) {
+    <p class="card empty">No bills due.</p>
+  } @else {
+    <ul class="bills" aria-label="Outstanding bills">
+      @for (b of bills(); track b.id) {
+        <li>
+          <div class="info">
+            <strong>{{ b.billNo }}</strong>
+            <span>
+              {{ shortDate(b.billDate) }}
+              @if (overdue(b); as days) {
+                · <em class="late">{{ days }} {{ days === 1 ? 'day' : 'days' }} overdue</em>
+              } @else if (b.dueDate) {
+                · due {{ shortDate(b.dueDate) }}
+              }
+            </span>
+            @if (b.pending > 0) {
+              <span class="wait">{{ price(b.pending) }} waiting for approval</span>
+            }
+          </div>
+          <div class="amt">
+            <strong>{{ price(b.outstanding) }}</strong>
+            @if (b.outstanding < b.amount) {
+              <span>of {{ price(b.amount) }}</span>
+            }
+          </div>
+          <ion-button
+            size="small"
+            [disabled]="left(b) <= 0"
+            (click)="collect(b)"
+            [attr.aria-label]="'Collect on bill ' + b.billNo"
+          >
+            Collect
+          </ion-button>
+        </li>
+      }
+    </ul>
+  }
+
+  @if (recent().length) {
+    <h3>Recent collections</h3>
+    <ul class="recent" aria-label="Recent collections">
+      @for (c of recent(); track c.id) {
+        <li>
+          <span>
+            <strong>{{ price(c.amount) }}</strong> {{ c.method }} · {{ c.billNo }}
+            @if (c.reviewNote && c.status === 'rejected') {
+              <em class="note">“{{ c.reviewNote }}”</em>
+            }
+          </span>
+          <span class="chip c-{{ c.status }}">{{ statusLabel[c.status] }}</span>
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+<app-collect-sheet
+  [bill]="collecting()"
+  [visitId]="visitId()"
+  (closed)="collecting.set(null)"
+  (saved)="onSaved($event)"
+></app-collect-sheet>

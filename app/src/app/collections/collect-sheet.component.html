@@ -1,0 +1,112 @@
+<ion-modal [isOpen]="!!bill()" (didDismiss)="closed.emit()">
+  <ng-template>
+    <ion-header>
+      <ion-toolbar>
+        <ion-title>Collect payment</ion-title>
+        <ion-buttons slot="end">
+          <ion-button (click)="closed.emit()" aria-label="Close">
+            <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+          </ion-button>
+        </ion-buttons>
+      </ion-toolbar>
+    </ion-header>
+    <ion-content class="ion-padding">
+      @if (bill(); as b) {
+        <div class="sheet">
+          <section class="bill" aria-label="Bill">
+            <div>
+              <strong>{{ b.customerName }}</strong>
+              <span>Bill {{ b.billNo }}</span>
+            </div>
+            <div class="due">
+              <span>Still due</span>
+              <strong class="display">{{ price(left()) }}</strong>
+            </div>
+          </section>
+          @if (b.pending > 0) {
+            <p class="pending">{{ price(b.pending) }} already collected, waiting for approval.</p>
+          }
+
+          <ion-input
+            label="Amount collected (₹)"
+            labelPlacement="stacked"
+            fill="outline"
+            type="number"
+            inputmode="decimal"
+            [min]="0"
+            [ngModel]="amount()"
+            (ngModelChange)="setAmount($event); error.set(null)"
+          ></ion-input>
+
+          <h3 id="method-label">How did they pay?</h3>
+          <div class="choices" role="radiogroup" aria-labelledby="method-label">
+            @for (m of methods; track m) {
+              <button
+                type="button"
+                role="radio"
+                [attr.aria-checked]="method() === m"
+                [class.on]="method() === m"
+                (click)="method.set(m); error.set(null)"
+              >
+                {{ m }}
+              </button>
+            }
+          </div>
+
+          @if (method() && method() !== 'Cash') {
+            <ion-input
+              [label]="method() === 'Cheque' ? 'Cheque number' : 'Payment reference (UTR / transaction ID)'"
+              labelPlacement="stacked"
+              fill="outline"
+              [maxlength]="60"
+              [ngModel]="reference()"
+              (ngModelChange)="reference.set($event ?? ''); error.set(null)"
+            ></ion-input>
+          }
+
+          <ion-textarea
+            label="Notes"
+            labelPlacement="stacked"
+            fill="outline"
+            [autoGrow]="true"
+            [maxlength]="500"
+            placeholder="e.g. Post-dated cheque for Monday"
+            [ngModel]="notes()"
+            (ngModelChange)="notes.set($event ?? '')"
+          ></ion-textarea>
+
+          <div class="photo">
+            @if (photoPreview(); as src) {
+              <img [src]="src" alt="Payment proof to attach" />
+              <ion-button fill="clear" color="danger" size="small" (click)="clearPhoto()">Remove photo</ion-button>
+            } @else {
+              <label class="take">
+                <ion-icon name="camera-outline" aria-hidden="true"></ion-icon>
+                <span>Add a photo (cheque, receipt, UPI screen)</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  aria-label="Payment proof photo"
+                  (change)="onPhoto($event)"
+                />
+              </label>
+            }
+          </div>
+
+          @if (error(); as message) {
+            <p class="error" role="alert">{{ message }}</p>
+          }
+          <ion-button expand="block" [disabled]="busy()" (click)="save()">
+            @if (busy()) {
+              <ion-spinner name="crescent"></ion-spinner>
+            } @else {
+              Record {{ price(amount() ?? 0) }}
+            }
+          </ion-button>
+          <p class="hint">Your manager approves it before the bill's balance goes down.</p>
+        </div>
+      }
+    </ion-content>
+  </ng-template>
+</ion-modal>

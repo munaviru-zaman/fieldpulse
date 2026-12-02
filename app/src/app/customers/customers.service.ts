@@ -199,8 +199,8 @@ export function friendly(message: string): string {
   if (/failed to fetch|network/i.test(message)) return OFFLINE;
   if (/row-level security/i.test(message)) return 'You do not have permission to do that.';
   if (/assigned person/i.test(message)) return 'The assigned rep is not an active member of your team.';
-  if (/violates foreign key constraint "(visits|orders)/i.test(message)) {
-    return 'This customer has visits or orders, so it cannot be deleted. Mark it inactive instead.';
+  if (/violates foreign key constraint "(visits|orders|bills|collections)/i.test(message)) {
+    return 'This customer has visits, orders or bills, so it cannot be deleted. Mark it inactive instead.';
   }
   if (/only admins and managers/i.test(message)) return 'Only admins and managers can import customers.';
   return message;

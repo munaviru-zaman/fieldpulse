@@ -32,6 +32,7 @@ import {
   trashOutline,
 } from 'ionicons/icons';
 
+import { DuesPanelComponent } from '../collections/dues-panel.component';
 import { AuthService } from '../core/auth.service';
 import type { TeamMember } from '../team/team.service';
 import { TeamService } from '../team/team.service';
@@ -67,6 +68,7 @@ const blank = (v: string) => (v.trim() === '' ? null : v.trim());
     IonText,
     CustomerFormComponent,
     VisitPanelComponent,
+    DuesPanelComponent,
   ],
 })
 export class CustomerDetailPage {

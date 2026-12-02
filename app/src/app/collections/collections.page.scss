@@ -1,0 +1,163 @@
+@use './chips';
+
+.page {
+  --background: var(--fp-canvas);
+}
+
+.add-btn {
+  margin-inline-end: 8px;
+}
+
+ion-segment {
+  margin: 0 12px 8px;
+  width: auto;
+}
+
+.wrap {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 4px 16px 32px;
+}
+
+.hero {
+  display: grid;
+  gap: 2px;
+  margin: 8px 0 14px;
+  padding: 18px;
+  border-radius: 20px;
+  background: var(--ion-color-primary);
+  color: #fff;
+
+  strong {
+    font-size: 1.9rem;
+  }
+
+  span {
+    font-size: 0.9rem;
+    opacity: 0.9;
+  }
+}
+
+.summary {
+  margin: 12px 4px 8px;
+  color: var(--fp-muted);
+  font-size: 0.9rem;
+}
+
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--fp-card);
+  border: 1px solid var(--fp-line);
+  border-radius: 16px;
+  overflow: hidden;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 12px 14px;
+
+    & + li {
+      border-top: 1px solid var(--fp-line);
+    }
+  }
+}
+
+.info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+
+  > a {
+    color: var(--fp-ink);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  span {
+    font-size: 0.82rem;
+    color: var(--fp-muted);
+  }
+}
+
+.note {
+  font-style: italic;
+}
+
+.late {
+  font-style: normal;
+  font-weight: 700;
+  color: var(--fp-bad);
+}
+
+.wait {
+  color: var(--fp-warn) !important;
+}
+
+.amt,
+.end strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.end {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.proof {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ion-color-primary);
+}
+
+.actions {
+  flex-basis: 100%;
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+
+  ion-button {
+    margin: 0;
+    min-height: 40px;
+  }
+}
+
+li > ion-button {
+  margin: 0;
+  min-height: 40px;
+}
+
+.error {
+  margin: 8px 4px;
+  color: var(--ion-color-danger);
+}
+
+.center {
+  display: grid;
+  place-items: center;
+  padding: 48px;
+}
+
+.empty {
+  margin-top: 24px;
+  padding: 20px;
+  text-align: center;
+  color: var(--fp-muted);
+}
+
+.more {
+  text-align: center;
+  color: var(--fp-muted);
+  font-size: 0.85rem;
+}
