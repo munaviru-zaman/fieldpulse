@@ -1,0 +1,139 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button [defaultHref]="backHref" text=""></ion-back-button>
+    </ion-buttons>
+    <ion-title>New order</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="page">
+  <div class="wrap">
+    @if (loading()) {
+    <div class="center"><ion-spinner name="crescent"></ion-spinner></div>
+    } @else {
+    <section class="card" aria-label="Customer">
+      @if (customer(); as c) {
+      <div class="who">
+        <span class="label">Customer</span>
+        <strong>{{ c.name }}</strong>
+        @if (!visitId) {
+        <ion-button fill="clear" size="small" (click)="customer.set(null); searchCustomers('')">Change</ion-button>
+        }
+      </div>
+      } @else {
+      <h2>Who is this order for?</h2>
+      <ion-searchbar
+        placeholder="Search customer"
+        [debounce]="300"
+        (ionInput)="searchCustomers($event.detail.value)"
+      ></ion-searchbar>
+      <ion-list lines="full" aria-label="Customers">
+        @for (c of customerResults(); track c.id) {
+        <ion-item button [detail]="false" (click)="pickCustomer(c)">
+          <ion-label>
+            <h3>{{ c.name }}</h3>
+            @if (c.city) {
+            <p>{{ c.city }}</p>
+            }
+          </ion-label>
+        </ion-item>
+        }
+      </ion-list>
+      }
+    </section>
+
+    @if (customer()) {
+    <section aria-label="Products">
+      <ion-searchbar
+        placeholder="Search product or SKU"
+        [debounce]="300"
+        (ionInput)="searchProducts($event.detail.value)"
+      ></ion-searchbar>
+      <ul class="products" aria-label="Products to order">
+        @for (p of catalogue(); track p.id) {
+        <li [class.in-cart]="qty(p.id) > 0">
+          <div class="info">
+            <strong>{{ p.name }}</strong>
+            <span>{{ price(p.price) }} / {{ p.unit }} · {{ p.taxRate }}% GST @if (p.sku) { · {{ p.sku }} }</span>
+          </div>
+          @if (qty(p.id) > 0) {
+          <div class="stepper" role="group" [attr.aria-label]="'Quantity of ' + p.name">
+            <ion-button fill="clear" size="small" (click)="step(p, -1)" [attr.aria-label]="'One less ' + p.name">
+              <ion-icon slot="icon-only" name="remove-outline"></ion-icon>
+            </ion-button>
+            <input
+              type="number"
+              inputmode="decimal"
+              min="0"
+              [attr.aria-label]="'Quantity of ' + p.name"
+              [ngModel]="qty(p.id)"
+              (ngModelChange)="setQty(p, $event)"
+            />
+            <ion-button fill="clear" size="small" (click)="step(p, 1)" [attr.aria-label]="'One more ' + p.name">
+              <ion-icon slot="icon-only" name="add-outline"></ion-icon>
+            </ion-button>
+          </div>
+          } @else {
+          <ion-button fill="outline" size="small" (click)="step(p, 1)" [attr.aria-label]="'Add ' + p.name"
+            >Add</ion-button
+          >
+          }
+        </li>
+        } @empty {
+        <li class="none">No products match. Ask your admin to add them.</li>
+        }
+      </ul>
+    </section>
+
+    @if (lines().length) {
+    <section class="card" aria-label="Order summary">
+      <h2>Order</h2>
+      <ul class="summary">
+        @for (l of lines(); track l.product.id) {
+        <li><span>{{ l.qty }} × {{ l.product.name }}</span><span>{{ price(l.qty * l.product.price) }}</span></li>
+        }
+      </ul>
+      <dl class="totals">
+        <div>
+          <dt>Before tax</dt>
+          <dd>{{ price(totals().subtotal) }}</dd>
+        </div>
+        <div>
+          <dt>GST</dt>
+          <dd>{{ price(totals().tax) }}</dd>
+        </div>
+        <div class="grand">
+          <dt>Total</dt>
+          <dd>{{ price(totals().total) }}</dd>
+        </div>
+      </dl>
+      <ion-textarea
+        label="Notes for the office"
+        labelPlacement="stacked"
+        fill="outline"
+        [autoGrow]="true"
+        [maxlength]="1000"
+        placeholder="e.g. Deliver before Friday"
+        [ngModel]="notes()"
+        (ngModelChange)="notes.set($event ?? '')"
+      ></ion-textarea>
+    </section>
+    } } }
+  </div>
+</ion-content>
+
+@if (customer()) {
+<ion-footer class="bar">
+  <ion-toolbar>
+    @if (error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+    }
+    <ion-button expand="block" class="ion-margin-horizontal" [disabled]="!lines().length || busy()" (click)="place()">
+      @if (busy()) {
+      <ion-spinner name="crescent"></ion-spinner>
+      } @else if (lines().length) { Place order · {{ price(totals().total) }} } @else { Add products to order }
+    </ion-button>
+  </ion-toolbar>
+</ion-footer>
+}

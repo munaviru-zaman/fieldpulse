@@ -13,6 +13,16 @@
       <ion-icon slot="start" name="log-out-outline"></ion-icon>
       Check out
     </ion-button>
+    <ion-button
+      expand="block"
+      fill="outline"
+      class="take-order"
+      routerLink="/app/orders/new"
+      [queryParams]="{ customer: v.customerId, visit: v.id }"
+    >
+      <ion-icon slot="start" name="cart-outline"></ion-icon>
+      Take an order
+    </ion-button>
   } @else if (openElsewhere(); as v) {
     <p class="status">
       You are checked in at <a [routerLink]="['/app/customers', v.customerId]">{{ v.customerName }}</a>. Check out there

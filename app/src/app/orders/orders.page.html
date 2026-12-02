@@ -1,0 +1,58 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-menu-button></ion-menu-button>
+    </ion-buttons>
+    <ion-title>Orders</ion-title>
+    <ion-buttons slot="end">
+      <ion-button fill="solid" color="primary" class="add-btn" routerLink="/app/orders/new">
+        <ion-icon slot="start" name="add-outline"></ion-icon>
+        New order
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+  <ion-toolbar>
+    <ion-segment [value]="filter()" (ionChange)="setFilter($event.detail.value)">
+      <ion-segment-button value="open">Open</ion-segment-button>
+      <ion-segment-button value="delivered">Delivered</ion-segment-button>
+      <ion-segment-button value="cancelled">Cancelled</ion-segment-button>
+      <ion-segment-button value="all">All</ion-segment-button>
+    </ion-segment>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="page">
+  <div class="wrap">
+    @if (loading() && !items().length) {
+    <div class="center"><ion-spinner name="crescent"></ion-spinner></div>
+    } @else if (loadError(); as message) {
+    <div class="empty">
+      <p>{{ message }}</p>
+      <ion-button fill="outline" (click)="load()">Try again</ion-button>
+    </div>
+    } @else if (!items().length) {
+    <div class="empty">
+      <p>No orders here yet. Orders are usually taken during a visit, from the customer's page.</p>
+      <ion-button routerLink="/app/orders/new">New order</ion-button>
+    </div>
+    } @else {
+    <p class="summary">{{ items().length }} orders · {{ price(openTotal()) }}</p>
+    <ion-list class="rows" lines="full" aria-label="Order list">
+      @for (o of items(); track o.id) {
+      <ion-item [routerLink]="['/app/orders', o.id]" detail>
+        <ion-label>
+          <h2>#{{ o.orderNo }} · {{ o.customerName }}</h2>
+          <p>{{ when(o) }}@if (showRep() && o.repName) { · {{ o.repName }} }</p>
+        </ion-label>
+        <div slot="end" class="end">
+          <strong>{{ price(o.total) }}</strong>
+          <span [class]="statusClass(o.status)">{{ label[o.status] }}</span>
+        </div>
+      </ion-item>
+      }
+    </ion-list>
+    @if (items().length === pageSize) {
+    <p class="more">Showing the latest {{ pageSize }}.</p>
+    } }
+  </div>
+</ion-content>

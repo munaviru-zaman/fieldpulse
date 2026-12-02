@@ -269,6 +269,42 @@ export interface FakeVisit {
 const localDate = (d = new Date()) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
+export interface FakeOrderLine {
+  product_id: string;
+  sku: string | null;
+  name: string;
+  unit: string;
+  qty: number;
+  price: number;
+  tax_rate: number;
+  line_total: number;
+  tax_amount: number;
+  position: number;
+}
+
+export interface FakeOrder {
+  id: string;
+  companyName: string;
+  order_no: number;
+  customer_id: string;
+  rep_id: string;
+  visit_id: string | null;
+  status: 'placed' | 'confirmed' | 'dispatched' | 'delivered' | 'cancelled';
+  subtotal: number;
+  tax_total: number;
+  total: number;
+  notes: string | null;
+  created_at: string;
+  lines: FakeOrderLine[];
+  events: { status: string; note: string | null; by_user: string; at: string }[];
+}
+
+const NEXT: Record<string, string[]> = {
+  placed: ['confirmed', 'cancelled'],
+  confirmed: ['dispatched', 'cancelled'],
+  dispatched: ['delivered'],
+};
+
 export interface SupabaseMock {
   /** The link an invited person would get in their email. */
   inviteLink(email: string): string;
@@ -280,6 +316,7 @@ export interface SupabaseMock {
   visits(): FakeVisit[];
   /** Uploaded files by storage path. */
   files(): Map<string, Buffer>;
+  orders(): FakeOrder[];
 }
 
 const RLS_ERROR = { code: '42501', message: 'new row violates row-level security policy' };
@@ -303,6 +340,7 @@ export async function mockSupabase(page: Page): Promise<SupabaseMock> {
   const plans: FakePlan[] = [];
   const visits: FakeVisit[] = [];
   const files = new Map<string, Buffer>();
+  const orders: FakeOrder[] = [];
   let seq = 100;
   const newId = (prefix: string) => `${prefix}0000000-0000-4000-8000-${String(seq++).padStart(12, '0')}`;
 
@@ -727,6 +765,115 @@ export async function mockSupabase(page: Page): Promise<SupabaseMock> {
       return route.fulfill({ status: 204, headers: CORS });
     }
 
+    // ---- Orders (visibility mirrors the RLS policy; writes only through the two functions)
+    if (url.pathname === '/rest/v1/orders') {
+      if (!me) return json(route, 401, { message: 'JWT required' });
+      let rows = orders.filter((o) => o.companyName === me.companyName && (o.rep_id === me.id || canPlanFor(o.rep_id)));
+      const id = url.searchParams.get('id')?.replace('eq.', '');
+      if (id) rows = rows.filter((o) => o.id === id);
+      const cust = url.searchParams.get('customer_id')?.replace('eq.', '');
+      if (cust) rows = rows.filter((o) => o.customer_id === cust);
+      const st = url.searchParams.get('status') ?? '';
+      if (st.startsWith('eq.')) rows = rows.filter((o) => o.status === st.slice(3));
+      if (st.startsWith('in.')) {
+        const allowed = st.slice(4, -1).split(',');
+        rows = rows.filter((o) => allowed.includes(o.status));
+      }
+      rows = [...rows].sort((a, b) => b.created_at.localeCompare(a.created_at));
+      return reply(
+        rows.map((o) => ({
+          id: o.id,
+          order_no: o.order_no,
+          customer_id: o.customer_id,
+          rep_id: o.rep_id,
+          visit_id: o.visit_id,
+          status: o.status,
+          subtotal: o.subtotal,
+          tax_total: o.tax_total,
+          total: o.total,
+          notes: o.notes,
+          created_at: o.created_at,
+          customers: { name: customers.find((c) => c.id === o.customer_id)?.name ?? '' },
+          profiles: { full_name: byId(o.rep_id)?.fullName ?? '' },
+          order_items: o.lines,
+          order_events: o.events.map((e) => ({ ...e, profiles: { full_name: byId(e.by_user)?.fullName ?? '' } })),
+        })),
+      );
+    }
+
+    if (url.pathname === '/rest/v1/rpc/place_order') {
+      const body = req.postDataJSON() as {
+        p_customer: string;
+        p_items: { product_id: string; qty: number }[];
+        p_visit: string | null;
+        p_notes: string | null;
+      };
+      const customer = customers.find((c) => c.id === body.p_customer && visible(c));
+      if (!me || !customer) return json(route, 400, { message: 'customer not found' });
+      if (!body.p_items.length) return json(route, 400, { message: 'add at least one product' });
+      const r2 = (n: number) => Math.round(n * 100) / 100;
+      const lines: FakeOrderLine[] = [];
+      for (const [i, item] of body.p_items.entries()) {
+        const p = products.find((x) => x.id === item.product_id && x.companyName === me.companyName && x.active);
+        if (!p) return json(route, 400, { message: `line ${i + 1}: product not found or no longer sold` });
+        const line = r2(item.qty * p.price);
+        lines.push({
+          product_id: p.id,
+          sku: p.sku,
+          name: p.name,
+          unit: p.unit,
+          qty: item.qty,
+          price: p.price,
+          tax_rate: p.tax_rate,
+          line_total: line,
+          tax_amount: r2((line * p.tax_rate) / 100),
+          position: i + 1,
+        });
+      }
+      const subtotal = r2(lines.reduce((a, l) => a + l.line_total, 0));
+      const tax = r2(lines.reduce((a, l) => a + l.tax_amount, 0));
+      const now = new Date().toISOString();
+      const o: FakeOrder = {
+        id: newId('b'),
+        companyName: me.companyName,
+        order_no: orders.filter((x) => x.companyName === me.companyName).length + 1,
+        customer_id: customer.id,
+        rep_id: me.id,
+        visit_id: body.p_visit,
+        status: 'placed',
+        subtotal,
+        tax_total: tax,
+        total: r2(subtotal + tax),
+        notes: body.p_notes,
+        created_at: now,
+        lines,
+        events: [{ status: 'placed', note: null, by_user: me.id, at: now }],
+      };
+      orders.push(o);
+      return json(route, 200, o.id);
+    }
+
+    if (url.pathname === '/rest/v1/rpc/set_order_status') {
+      const body = req.postDataJSON() as { p_order: string; p_status: FakeOrder['status']; p_note: string | null };
+      const o = orders.find(
+        (x) =>
+          x.id === body.p_order && x.companyName === me?.companyName && (x.rep_id === me?.id || canPlanFor(x.rep_id)),
+      );
+      if (!me || !o) return json(route, 400, { message: 'order not found' });
+      if (!(NEXT[o.status] ?? []).includes(body.p_status)) {
+        return json(route, 400, { message: `cannot change an order from ${o.status} to ${body.p_status}` });
+      }
+      if (!canPlanFor(o.rep_id) && !(body.p_status === 'cancelled' && o.status === 'placed')) {
+        return json(route, 400, { message: 'only a manager or admin can change this order' });
+      }
+      if (body.p_status === 'cancelled' && !body.p_note?.trim()) {
+        return json(route, 400, { message: 'give a reason for cancelling' });
+      }
+      o.status = body.p_status;
+      o.events.push({ status: body.p_status, note: body.p_note, by_user: me.id, at: new Date().toISOString() });
+      return route.fulfill({ status: 204, headers: CORS });
+    }
+
     // ---- Storage: upload, signed link, and download of visit photos
     const upload = /^\/storage\/v1\/object\/visit-photos\/(.+)$/.exec(url.pathname);
     if (upload && req.method() === 'POST') {
@@ -769,5 +916,6 @@ export async function mockSupabase(page: Page): Promise<SupabaseMock> {
     plans: () => plans,
     visits: () => visits,
     files: () => files,
+    orders: () => orders,
   };
 }

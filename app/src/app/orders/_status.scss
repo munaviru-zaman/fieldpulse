@@ -1,0 +1,33 @@
+// Order status chips, shared by the list and detail pages.
+.chip {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.s-placed {
+  background: #e8eaf6;
+  color: #262b45;
+}
+
+.s-confirmed {
+  background: #262b45;
+  color: #ffffff;
+}
+
+.s-dispatched {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.s-delivered {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.s-cancelled {
+  background: #f1e4e4;
+  color: #8c2f2f;
+}

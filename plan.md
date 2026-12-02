@@ -1,6 +1,6 @@
 # FieldPulse â€” Plan (v1)
 
-> Status: **Building v1.** Steps 0-7 done (step 7 proven in the browser; Android build still to do). Next: step 8 (orders). Real Supabase setup: docs/supabase-setup.md. Add notes inline (e.g. `> NOTE: ...`).
+> Status: **Building v1.** Steps 0-8 done (proven in the browser; Android build still to do). Next: step 9 (bills + collections). Redesign (Indigo & Marigold) waiting for approval. Real Supabase setup: docs/supabase-setup.md. Add notes inline (e.g. `> NOTE: ...`).
 
 ## 1. What FieldPulse is
 

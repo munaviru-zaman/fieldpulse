@@ -16,7 +16,7 @@ import {
   ToastController,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { cameraOutline, closeOutline, locationOutline, logInOutline, logOutOutline } from 'ionicons/icons';
+import { cameraOutline, cartOutline, closeOutline, locationOutline, logInOutline, logOutOutline } from 'ionicons/icons';
 
 import type { Customer } from '../customers/customers.service';
 
@@ -82,7 +82,7 @@ export class VisitPanelComponent implements OnInit {
   readonly since = duration;
 
   constructor() {
-    addIcons({ logInOutline, logOutOutline, cameraOutline, closeOutline, locationOutline });
+    addIcons({ logInOutline, logOutOutline, cameraOutline, cartOutline, closeOutline, locationOutline });
   }
 
   ngOnInit(): void {

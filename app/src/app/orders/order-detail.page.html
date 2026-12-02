@@ -1,0 +1,109 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/app/orders" text=""></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ order() ? 'Order #' + order()!.orderNo : 'Order' }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="page">
+  <div class="wrap">
+    @if (loading() && !order()) {
+    <div class="center"><ion-spinner name="crescent"></ion-spinner></div>
+    } @else if (loadError(); as message) {
+    <div class="empty">
+      <p>{{ message }}</p>
+      <ion-button fill="outline" (click)="load()">Try again</ion-button>
+    </div>
+    } @else if (order(); as o) {
+    <section class="card head">
+      <div class="top">
+        <h1>#{{ o.orderNo }}</h1>
+        <span [class]="'chip s-' + o.status">{{ label[o.status] }}</span>
+      </div>
+      <a class="customer" [routerLink]="['/app/customers', o.customerId]">{{ o.customerName }}</a>
+      <p class="meta">
+        {{ when(o.createdAt) }}@if (o.repName) { · by {{ o.repName }} }@if (o.visitId) { · during a visit }
+      </p>
+    </section>
+
+    <section class="card">
+      <table class="lines" aria-label="Items">
+        <thead>
+          <tr>
+            <th scope="col">Item</th>
+            <th scope="col" class="num">Qty</th>
+            <th scope="col" class="num">Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (l of o.lines; track $index) {
+          <tr>
+            <td>
+              <strong>{{ l.name }}</strong>
+              <span>{{ price(l.price) }} / {{ l.unit }} · {{ l.taxRate }}% GST</span>
+            </td>
+            <td class="num">{{ qty(l.qty) }}</td>
+            <td class="num">{{ price(l.lineTotal) }}</td>
+          </tr>
+          }
+        </tbody>
+      </table>
+      <dl class="totals">
+        <div>
+          <dt>Before tax</dt>
+          <dd>{{ price(o.subtotal) }}</dd>
+        </div>
+        <div>
+          <dt>GST</dt>
+          <dd>{{ price(o.taxTotal) }}</dd>
+        </div>
+        <div class="grand">
+          <dt>Total</dt>
+          <dd>{{ price(o.total) }}</dd>
+        </div>
+      </dl>
+      @if (o.notes) {
+      <p class="notes"><strong>Notes:</strong> {{ o.notes }}</p>
+      }
+    </section>
+
+    @if (actions().length) {
+    <section class="actions" aria-label="Change status">
+      @for (a of actions(); track a.status) {
+      <ion-button
+        [fill]="a.danger ? 'outline' : 'solid'"
+        [color]="a.danger ? 'danger' : 'primary'"
+        [disabled]="busy()"
+        (click)="change(a.status)"
+        >{{ a.label }}</ion-button
+      >
+      }
+    </section>
+    } @if (error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+    }
+
+    <section>
+      <h2>History</h2>
+      <ol class="history" aria-label="Order history">
+        @for (e of o.events; track $index) {
+        <li>
+          <span class="dot" aria-hidden="true"></span>
+          <div>
+            <strong>{{ label[e.status] }}</strong>
+            <span>{{ when(e.at) }}@if (e.byName) { · {{ e.byName }} }</span>
+            @if (e.note) {
+            <p>{{ e.note }}</p>
+            }
+          </div>
+        </li>
+        }
+      </ol>
+    </section>
+    } @else {
+    <div class="empty"><p>This order doesn't exist, or it isn't one you can see.</p></div>
+    }
+  </div>
+</ion-content>

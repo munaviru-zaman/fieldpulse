@@ -1,0 +1,173 @@
+ion-toolbar {
+  --background: var(--fp-canvas);
+}
+
+.page {
+  --background: var(--fp-canvas);
+}
+
+.wrap {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 4px 16px 32px;
+  display: grid;
+  gap: 14px;
+}
+
+.card {
+  background: var(--fp-card);
+  border: 1px solid var(--fp-line);
+  border-radius: 14px;
+  padding: 14px;
+
+  h2 {
+    margin: 0 0 8px;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  .label {
+    font-size: 0.8rem;
+    color: var(--fp-muted);
+  }
+
+  strong {
+    flex: 1;
+    font-size: 1.05rem;
+  }
+}
+
+ion-searchbar {
+  --border-radius: 12px;
+  padding: 0;
+}
+
+.products {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  background: var(--fp-card);
+  border: 1px solid var(--fp-line);
+  border-radius: 14px;
+  overflow: hidden;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 10px 10px 14px;
+    min-height: 52px;
+
+    & + li {
+      border-top: 1px solid var(--fp-line);
+    }
+
+    &.in-cart {
+      background: var(--fp-accent-soft);
+    }
+
+    &.none {
+      color: var(--fp-muted);
+    }
+  }
+}
+
+.info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+
+  strong {
+    font-weight: 600;
+  }
+
+  span {
+    font-size: 0.8rem;
+    color: var(--fp-muted);
+  }
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+
+  input {
+    width: 56px;
+    height: 36px;
+    box-sizing: border-box;
+    border: 1px solid var(--fp-line);
+    border-radius: 8px;
+    background: var(--fp-card);
+    color: var(--ion-text-color);
+    font: inherit;
+    text-align: center;
+  }
+}
+
+.summary {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.9rem;
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 0;
+  }
+}
+
+.totals {
+  margin: 10px 0 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--fp-line);
+  font-variant-numeric: tabular-nums;
+
+  div {
+    display: flex;
+    justify-content: space-between;
+    padding: 2px 0;
+  }
+
+  dt {
+    color: var(--fp-muted);
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  .grand {
+    font-weight: 700;
+    font-size: 1.1rem;
+
+    dt {
+      color: var(--ion-text-color);
+    }
+  }
+}
+
+.bar ion-toolbar {
+  --background: var(--fp-card);
+  padding-bottom: 6px;
+}
+
+.error {
+  margin: 6px 16px;
+  color: var(--ion-color-danger);
+  font-size: 0.88rem;
+}
+
+.center {
+  display: grid;
+  place-items: center;
+  padding: 48px;
+}

@@ -93,6 +93,18 @@ export const routes: Routes = [
         path: 'route',
         loadComponent: () => import('./visits/route.page').then((m) => m.RoutePage),
       },
+      {
+        path: 'orders',
+        loadComponent: () => import('./orders/orders.page').then((m) => m.OrdersPage),
+      },
+      {
+        path: 'orders/new',
+        loadComponent: () => import('./orders/new-order.page').then((m) => m.NewOrderPage),
+      },
+      {
+        path: 'orders/:id',
+        loadComponent: () => import('./orders/order-detail.page').then((m) => m.OrderDetailPage),
+      },
       { path: '', pathMatch: 'full', canActivate: [roleHomeGuard], children: [] },
     ],
   },
