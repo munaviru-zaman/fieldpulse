@@ -19,7 +19,8 @@ npx supabase login
 npx supabase link --project-ref <your-project-ref>
 npx supabase db push
 ```
-Or paste each file from `supabase/migrations/` into the SQL Editor **in name order** (12 files, 0001 to 0012).
+Or, easiest from a phone: open `supabase/setup-all.sql` on GitHub (all migrations in one file, rebuilt with
+`node supabase/build-setup.mjs`), copy it all, paste it into SQL Editor → New query, and press **Run** once.
 Do **not** run `supabase/tests/auth-stub.sql`; it is for local tests only.
 
 What the migrations create: companies and people, customers and contacts, products, visit plans, visits
