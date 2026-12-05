@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const baseURL = 'http://localhost:4200';
+// Own port and the e2e build: tests never reuse a dev server that talks to the real Supabase project.
+const baseURL = 'http://localhost:4300';
 
 export default defineConfig({
   testDir: './e2e',
@@ -21,9 +22,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npm start -- --port 4200',
+    command: 'npx ng serve --configuration e2e --port 4300',
     url: baseURL,
     reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
+    timeout: 300_000,
   },
 });

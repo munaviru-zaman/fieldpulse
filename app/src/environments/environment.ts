@@ -3,6 +3,6 @@
 // Never put the service_role key or any other secret here.
 export const environment = {
   production: false,
-  supabaseUrl: 'https://your-project.supabase.co',
-  supabaseKey: 'your-publishable-key',
+  supabaseUrl: 'https://bigbfcfdkcalthchejci.supabase.co',
+  supabaseKey: 'sb_publishable_ViON7dn-N3kFYDkFY_0C2A_eJStHGzr',
 };
