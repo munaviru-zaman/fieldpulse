@@ -125,3 +125,18 @@ test('an expired invite link says so', async ({ page }) => {
   await page.goto('/set-password');
   await expect(page.getByRole('heading', { name: 'Link expired' })).toBeVisible();
 });
+
+// A failed link must not offer a password change to whoever is already signed in on this device.
+test('a signed-in admin opening a failed or bare link cannot change their password', async ({ page }) => {
+  await signIn(page, USERS.admin.email, USERS.admin.password);
+  await expect(page).toHaveURL(/\/app\/admin$/);
+  for (const url of [
+    '/set-password#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired',
+    '/set-password',
+  ]) {
+    await page.goto(url);
+    await page.reload(); // start the app fresh on this URL, as opening an email link does
+    await expect(page.getByRole('heading', { name: 'Link expired' })).toBeVisible();
+    await expect(page.getByLabel('New password')).toHaveCount(0);
+  }
+});

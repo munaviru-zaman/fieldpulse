@@ -5,6 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { IonButton, IonContent, IonInput, IonInputPasswordToggle, IonSpinner, IonText } from '@ionic/angular';
 
 import { AuthService } from '../core/auth.service';
+import { AUTH_LINK } from '../core/supabase';
 
 function passwordsMatch(group: AbstractControl): ValidationErrors | null {
   const pw = group.get('password')?.value as string;
@@ -31,6 +32,7 @@ function passwordsMatch(group: AbstractControl): ValidationErrors | null {
 export class SetPasswordPage {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly link = inject(AUTH_LINK);
 
   readonly form = inject(NonNullableFormBuilder).group(
     {
@@ -49,6 +51,12 @@ export class SetPasswordPage {
   }
 
   private async check(): Promise<void> {
+    // Only a fresh invite or reset link may set a password here. Without one (or with a failed one), whoever
+    // is already signed in on this device must not be offered a password change.
+    if (this.link.kind !== 'invite') {
+      this.state.set('expired');
+      return;
+    }
     const ok = await this.auth.hasSession();
     this.name.set((this.auth.profile()?.fullName ?? '').split(/\s+/)[0] ?? '');
     this.state.set(ok ? 'ready' : 'expired');
