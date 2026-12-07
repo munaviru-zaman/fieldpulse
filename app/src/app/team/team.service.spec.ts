@@ -61,3 +61,27 @@ describe('TeamService.update', () => {
     expect(await service.update('r', { active: false })).toContain('permission');
   });
 });
+
+describe('TeamService.resendInvite', () => {
+  it('asks invite-user to resend for that person', async () => {
+    const calls: { name: string; body: unknown }[] = [];
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: SUPABASE,
+          useValue: {
+            functions: {
+              invoke: (name: string, opts: { body: unknown }) => {
+                calls.push({ name, body: opts.body });
+                return Promise.resolve({ data: { sent: 'invite' }, error: null });
+              },
+            },
+          },
+        },
+      ],
+    });
+    const error = await TestBed.inject(TeamService).resendInvite('user-1');
+    expect(error).toBeNull();
+    expect(calls).toEqual([{ name: 'invite-user', body: { resendTo: 'user-1' } }]);
+  });
+});

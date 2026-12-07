@@ -409,6 +409,8 @@ const NEXT: Record<string, string[]> = {
 export interface SupabaseMock {
   /** The link an invited person would get in their email. */
   inviteLink(email: string): string;
+  /** Emails that were sent a fresh invite with Resend invite. */
+  resends(): string[];
   user(email: string): FakeUser | undefined;
   customers(): FakeCustomer[];
   contacts(): FakeContact[];
@@ -434,6 +436,7 @@ export async function mockSupabase(page: Page): Promise<SupabaseMock> {
   const users = new Map<string, FakeUser>(Object.values(USERS).map((u) => [u.email, { ...u }]));
   const byId = (id: string | undefined) => [...users.values()].find((u) => u.id === id);
   let nextId = 5;
+  const resends: string[] = [];
   const customers: FakeCustomer[] = Object.values(CUSTOMERS).map((c) => ({ ...c }));
   const contacts: FakeContact[] = [
     {
@@ -521,8 +524,21 @@ export async function mockSupabase(page: Page): Promise<SupabaseMock> {
 
     // ---- Functions
     if (url.pathname === '/functions/v1/invite-user') {
-      const body = req.postDataJSON() as { email: string; fullName: string; role: Role; managerId: string | null };
+      const body = req.postDataJSON() as {
+        email: string;
+        fullName: string;
+        role: Role;
+        managerId: string | null;
+        resendTo?: string;
+      };
       if (!me || me.role !== 'admin') return json(route, 403, { error: 'Only an admin can invite people.' });
+      if (body.resendTo !== undefined) {
+        const target = [...users.values()].find((u) => u.id === body.resendTo && u.companyName === me.companyName);
+        if (!target) return json(route, 404, { error: 'This person is not on your team.' });
+        if (target.joinedAt) return json(route, 409, { error: 'They have already joined. They can sign in.' });
+        resends.push(target.email);
+        return json(route, 200, { sent: 'invite' });
+      }
       if (users.has(body.email)) return json(route, 409, { error: 'This email already has a FieldPulse account.' });
       const invited: FakeUser = {
         id: `55555555-5555-4555-8555-55555555555${nextId++}`,
@@ -1731,6 +1747,7 @@ export async function mockSupabase(page: Page): Promise<SupabaseMock> {
   });
 
   return {
+    resends: () => resends,
     inviteLink(email: string) {
       const user = users.get(email);
       if (!user) throw new Error(`no invited user ${email}`);

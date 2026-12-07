@@ -68,6 +68,32 @@ test('admin invites a rep, the rep sets a password and signs in', async ({ page 
   await expect(page).toHaveURL(/\/app\/rep$/);
 });
 
+test('admin resends an invite to someone who has not joined', async ({ page }) => {
+  await signIn(page, USERS.admin.email, USERS.admin.password);
+  await expect(page).toHaveURL(/\/app\/admin$/);
+  await page.goto('/app/team');
+  await page.getByRole('button', { name: 'Invite' }).first().click();
+  const invite = openModal(page);
+  await invite.getByLabel('Full name').fill('Neha Joseph');
+  await invite.getByLabel('Email').fill('neha@acme.test');
+  await invite.getByRole('button', { name: 'Send invite' }).click();
+  await expect(page.getByText('Invite sent to neha@acme.test')).toBeVisible();
+
+  const list = page.getByRole('list', { name: 'Team members' });
+  await list.getByText('Neha Joseph').click();
+  const sheet = openModal(page);
+  await expect(sheet.getByRole('button', { name: 'Resend invite' })).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/team-resend.png` });
+  await sheet.getByRole('button', { name: 'Resend invite' }).click();
+  await expect(page.getByText('New invite sent to neha@acme.test')).toBeVisible();
+  expect(mock.resends()).toEqual(['neha@acme.test']);
+
+  // Someone who has joined gets no resend button.
+  await list.getByText('Ravi Kumar').click();
+  await expect(openModal(page).getByRole('button', { name: 'Save' })).toBeVisible();
+  await expect(openModal(page).getByRole('button', { name: 'Resend invite' })).toHaveCount(0);
+});
+
 test('inviting an existing email shows a clear error', async ({ page }) => {
   await signIn(page, USERS.admin.email, USERS.admin.password);
   await expect(page).toHaveURL(/\/app\/admin$/);

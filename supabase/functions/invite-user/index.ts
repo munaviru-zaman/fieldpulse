@@ -3,6 +3,7 @@
 // Flow: check the caller's login -> Supabase Auth sends the invite email (SMTP = Resend)
 //       -> public.invite_profile() re-checks admin + company and creates the profile.
 import { createClient } from 'npm:@supabase/supabase-js@2.120.0';
+import type { SupabaseClient } from 'npm:@supabase/supabase-js@2.120.0';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
@@ -27,7 +28,10 @@ interface InviteBody {
 }
 
 function reply(status: number, body: Record<string, unknown>): Response {
-  return new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...cors, 'Content-Type': 'application/json' },
+  });
 }
 
 function parseBody(raw: unknown): InviteBody | string {
@@ -43,10 +47,49 @@ function parseBody(raw: unknown): InviteBody | string {
   return { email, fullName, role: role as InviteRole, managerId };
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// A fresh link for someone invited earlier who has not joined yet (invite links work once, for 24 hours).
+async function resend(admin: SupabaseClient, companyId: string, target: unknown): Promise<Response> {
+  if (typeof target !== 'string' || !UUID_RE.test(target)) return reply(400, { error: 'Invalid request.' });
+  const { data: person } = await admin
+    .from('profiles')
+    .select('company_id, email, active, joined_at')
+    .eq('user_id', target)
+    .maybeSingle<{
+      company_id: string;
+      email: string | null;
+      active: boolean;
+      joined_at: string | null;
+    }>();
+  if (!person || person.company_id !== companyId || !person.email) {
+    return reply(404, { error: 'This person is not on your team.' });
+  }
+  if (person.joined_at) return reply(409, { error: 'They have already joined. They can sign in.' });
+  if (!person.active)
+    return reply(409, {
+      error: 'Turn this person back on before sending a new invite.',
+    });
+
+  const redirectTo = `${SITE_URL}/set-password`;
+  const { error } = await admin.auth.admin.inviteUserByEmail(person.email, {
+    redirectTo,
+  });
+  if (!error) return reply(200, { sent: 'invite' });
+  // Supabase only re-sends invites to unconfirmed emails. Opening the old link confirms it, so then send a
+  // password-setup link instead; the set-password page accepts both.
+  const confirmed = error.code === 'email_exists' || /already/i.test(error.message);
+  if (!confirmed) return reply(400, { error: 'Could not send the invite. Try again.' });
+  const { error: resetError } = await admin.auth.resetPasswordForEmail(person.email, { redirectTo });
+  if (resetError) return reply(400, { error: 'Could not send the invite. Try again.' });
+  return reply(200, { sent: 'recovery' });
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
   if (req.method !== 'POST') return reply(405, { error: 'Method not allowed.' });
-  if (!SUPABASE_URL || !ANON_KEY || !SERVICE_KEY || !SITE_URL) return reply(500, { error: 'Server is not configured.' });
+  if (!SUPABASE_URL || !ANON_KEY || !SERVICE_KEY || !SITE_URL)
+    return reply(500, { error: 'Server is not configured.' });
 
   // 1. Who is calling? Use their own token, so a forged body cannot pretend to be someone else.
   const authHeader = req.headers.get('Authorization') ?? '';
@@ -58,18 +101,24 @@ Deno.serve(async (req) => {
   if (userError || !userData.user) return reply(401, { error: 'Please sign in again.' });
   const callerId = userData.user.id;
 
-  const body = parseBody(await req.json().catch(() => null));
-  if (typeof body === 'string') return reply(400, { error: body });
-
-  const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
+  const raw: unknown = await req.json().catch(() => null);
+  const admin = createClient(SUPABASE_URL, SERVICE_KEY, {
+    auth: { persistSession: false },
+  });
 
   // 2. Quick check before sending any email (invite_profile checks again inside the database).
   const { data: me } = await admin
     .from('profiles')
-    .select('role, active')
+    .select('role, active, company_id')
     .eq('user_id', callerId)
-    .maybeSingle<{ role: string; active: boolean }>();
+    .maybeSingle<{ role: string; active: boolean; company_id: string }>();
   if (!me || me.role !== 'admin' || !me.active) return reply(403, { error: 'Only an admin can invite people.' });
+
+  const resendTo = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>)['resendTo'] : undefined;
+  if (resendTo !== undefined) return resend(admin, me.company_id, resendTo);
+
+  const body = parseBody(raw);
+  if (typeof body === 'string') return reply(400, { error: body });
 
   // 3. Create the login and send the invite email.
   const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(body.email, {

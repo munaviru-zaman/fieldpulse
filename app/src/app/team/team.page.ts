@@ -97,6 +97,7 @@ export class TeamPage {
   readonly editing = signal<TeamMember | null>(null);
   readonly editBusy = signal(false);
   readonly editError = signal<string | null>(null);
+  readonly resendBusy = signal(false);
   readonly editForm = this.fb.group({
     role: this.fb.control<AppRole>('rep'),
     managerId: this.fb.control<string>(''),
@@ -199,6 +200,21 @@ export class TeamPage {
     this.editing.set(null);
     await this.toast(`Saved changes for ${m.fullName}`);
     await this.load();
+  }
+
+  async resendInvite(): Promise<void> {
+    const m = this.editing();
+    if (!m) return;
+    this.resendBusy.set(true);
+    this.editError.set(null);
+    const error = await this.team.resendInvite(m.userId);
+    this.resendBusy.set(false);
+    if (error) {
+      this.editError.set(error);
+      return;
+    }
+    this.editing.set(null);
+    await this.toast(`New invite sent to ${m.email ?? m.fullName}`);
   }
 
   private async toast(message: string): Promise<void> {

@@ -70,7 +70,16 @@ export class TeamService {
 
   /** Sends an invite email and adds the person to the team. Returns an error message, or null. */
   async invite(input: InviteInput): Promise<string | null> {
-    const { error } = await this.supabase.functions.invoke('invite-user', { body: input });
+    return this.callInvite(input);
+  }
+
+  /** Emails a fresh link to someone who was invited but has not joined yet. Returns an error message, or null. */
+  async resendInvite(userId: string): Promise<string | null> {
+    return this.callInvite({ resendTo: userId });
+  }
+
+  private async callInvite(body: InviteInput | { resendTo: string }): Promise<string | null> {
+    const { error } = await this.supabase.functions.invoke('invite-user', { body });
     if (!error) return null;
     if (error instanceof FunctionsHttpError) {
       const body = (await error.context.json().catch(() => null)) as { error?: string } | null;
